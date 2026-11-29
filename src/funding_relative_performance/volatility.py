@@ -108,3 +108,77 @@ def inverse_volatility_targets(
     )
     gross = nav * gross_leverage
     return gross * long_weight, gross * short_weight, long_weight, short_weight
+
+
+def matched_portfolio_volatility(
+    baseline_curve: list[dict[str, Any]],
+    shadow_curve: list[dict[str, Any]],
+    *,
+    as_of_timestamp_ms: int,
+    lookback_returns: int = 30,
+) -> tuple[Decimal, Decimal, int]:
+    """Sample daily NAV-return volatilities over matched, completed UTC dates.
+
+    Uses the last mark of each UTC date strictly before the current date. This
+    prevents a partial current-day return from affecting the leverage decision.
+    """
+    if as_of_timestamp_ms <= 0 or lookback_returns < 2:
+        raise ValueError("Invalid as-of timestamp or portfolio-volatility lookback")
+    cutoff_day = as_of_timestamp_ms // DAY_MS
+    def daily_nav(curve: list[dict[str, Any]]) -> dict[int, Decimal]:
+        result: dict[int, Decimal] = {}
+        for point in curve:
+            stamp = int(point["timestamp_ms"])
+            day = stamp // DAY_MS
+            if day >= cutoff_day or stamp <= 0:
+                continue
+            nav = Decimal(str(point["nav"]))
+            if not nav.is_finite() or nav <= ZERO:
+                raise ValueError("Portfolio NAV history must be finite and positive")
+            if day not in result or stamp > result[day][0]:
+                result[day] = (stamp, nav)
+        return {day: value[1] for day, value in result.items()}
+    baseline = daily_nav(baseline_curve)
+    shadow = daily_nav(shadow_curve)
+    dates = sorted(set(baseline) & set(shadow))
+    if len(dates) < lookback_returns + 1:
+        raise ValueError(
+            f"Insufficient matched completed portfolio days: need {lookback_returns + 1}, found {len(dates)}"
+        )
+    dates = dates[-(lookback_returns + 1):]
+    def volatility(values: dict[int, Decimal]) -> Decimal:
+        returns = [values[b] / values[a] - ONE for a, b in zip(dates, dates[1:])]
+        mean = sum(returns, ZERO) / Decimal(len(returns))
+        variance = sum(((x - mean) ** 2 for x in returns), ZERO) / Decimal(len(returns) - 1)
+        result = variance.sqrt()
+        if not result.is_finite() or result <= ZERO:
+            raise ValueError("Matched portfolio volatility must be finite and positive")
+        return result
+    return volatility(baseline), volatility(shadow), len(dates) - 1
+
+
+def risk_matched_gross_leverage(
+    baseline_volatility: Decimal,
+    shadow_volatility: Decimal,
+    *,
+    base_gross_leverage: Decimal = TWO,
+    max_gross_leverage: Decimal = Decimal("5"),
+) -> tuple[Decimal, Decimal]:
+    """Scale shadow gross exposure to match baseline realized portfolio risk.
+
+    Never de-levers below the existing baseline gross exposure; upside is capped
+    at 5x NAV gross and invalid inputs fail closed.
+    """
+    for value, name in (
+        (baseline_volatility, "baseline volatility"),
+        (shadow_volatility, "shadow volatility"),
+        (base_gross_leverage, "base gross leverage"),
+        (max_gross_leverage, "maximum gross leverage"),
+    ):
+        if not isinstance(value, Decimal) or not value.is_finite() or value <= ZERO:
+            raise ValueError(f"{name} must be a finite positive Decimal")
+    if max_gross_leverage < base_gross_leverage:
+        raise ValueError("Maximum gross leverage cannot be below the baseline")
+    requested = base_gross_leverage * baseline_volatility / shadow_volatility
+    actual = min(max_gross_leverage, max(base_gross_leverage, requested))
+    return actual, requested

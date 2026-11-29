@@ -292,7 +292,7 @@ def main() -> int:
     client = MEXCPublicClient()
     server_ms = client.server_time_ms()
     instruments = client.instruments(usdt_only=True)
-    tickers = client.tickers()
+    tickers = client.tickers_rest()
     # Full-universe snapshot, with a coverage gate before any ranking decision.
     ticker_ids = {str(row["symbol"]) for row in tickers}
     required_ids = {str(row["symbol"]) for row in instruments}

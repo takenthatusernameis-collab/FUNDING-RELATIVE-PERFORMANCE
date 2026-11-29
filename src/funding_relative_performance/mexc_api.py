@@ -501,6 +501,29 @@ class MEXCPublicClient:
             )
         return _normalize_ticker_row(rows[0])
 
+
+    def tickers_rest(self) -> list[dict[str, Any]]:
+        """Fetch all current contract tickers, including the fundingRate field.
+
+        The all-market WebSocket ticker channel omits fundingRate on its
+        documented payload. The public REST ticker endpoint supports an
+        optional symbol and returns fundingRate for the full market when
+        symbol is omitted.
+        """
+        payload = self._request("/api/v1/contract/ticker")
+        rows = _payload_rows(payload)
+        if not rows:
+            raise MEXCAPIError("MEXC all-contract REST ticker returned no rows")
+        timestamp_ms = self.server_time_ms()
+        output = [
+            _normalize_ticker_row(row, timestamp_fallback_ms=timestamp_ms)
+            for row in rows
+            if isinstance(row, dict)
+        ]
+        if not output:
+            raise MEXCAPIError("MEXC all-contract REST ticker contained no valid rows")
+        return output
+
     def tickers(self) -> list[dict[str, Any]]:
         """Subscribe once to MEXC's public all-contract ticker stream."""
         connector = self.websocket_connector

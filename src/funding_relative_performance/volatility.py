@@ -146,6 +146,8 @@ def matched_portfolio_volatility(
             f"Insufficient matched completed portfolio days: need {lookback_returns + 1}, found {len(dates)}"
         )
     dates = dates[-(lookback_returns + 1):]
+    if any(current != previous + 1 for previous, current in zip(dates, dates[1:])):
+        raise ValueError("Matched portfolio history contains missing UTC days")
     def volatility(values: dict[int, Decimal]) -> Decimal:
         returns = [values[b] / values[a] - ONE for a, b in zip(dates, dates[1:])]
         mean = sum(returns, ZERO) / Decimal(len(returns))

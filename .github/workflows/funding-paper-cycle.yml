@@ -68,9 +68,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p events
-          if [ -f ../strategy/../state/funding_accounts.json ]; then
-            cp ../strategy/../state/funding_accounts.json funding_accounts.json
-          fi
           if [ -f ../market-data/data/reports/latest_cycle.json ]; then
             cp ../market-data/data/reports/latest_cycle.json "events/$RUN_ID.json"
           fi

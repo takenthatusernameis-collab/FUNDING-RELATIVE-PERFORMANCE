@@ -24,7 +24,7 @@ The names describe the requested position directions, not an expectation of prof
 - Full-universe selection once per UTC day; five-minute monitoring for marks and settled funding. Rebalances are retried only while a valid daily decision has not completed.
 - Confirmed funding is processed once. If a valid mark at or before settlement is unavailable within the configured five-minute tolerance, the settlement remains unresolved and the watermark does not leapfrog it.
 - A 25% intraday peak-to-trough drawdown latch halts an account and requires both legs to be flattened when executable. A halted account does not automatically restart.
-- Immutable hash-chained run events and recoverable account snapshots are committed to the dedicated `state` branch; public market snapshots and universe metadata are committed to `market-data`.
+- Immutable per-run event snapshots and recoverable account state are committed to the dedicated `state` branch; public market snapshots and universe metadata are committed to `market-data`.
 - **Paper only:** no exchange credentials, private endpoints, testnet, wallet access or live orders.
 
 ## Evidence policy

@@ -682,6 +682,22 @@ def main() -> int:
                     "reason": f"{type(exc).__name__}: {str(exc)[:240]}",
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
                 }
+        # The original selection record predates deployment of the shadow
+        # portfolios. Attach the successful bootstrap estimates without
+        # rewriting any baseline trade or equity history.
+        direct_shadow_status = state["inverse_volatility_status"].get(
+            "direct_inverse_volatility", {}
+        )
+        if (
+            direct_shadow_status.get("status") == "ACTIVE"
+            and state.get("selection_history")
+        ):
+            state["selection_history"][-1]["inverse_volatility"] = {
+                "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                "highest_positive_volatility": direct_shadow_status["long_volatility"],
+                "most_negative_volatility": direct_shadow_status["short_volatility"],
+                "status": "ACTIVE",
+            }
     report = {
         "timestamp_ms": server_ms, "mode": "FIVE_MINUTE_PAPER_MONITOR",
         "universe_count": len(instruments), "ticker_count": len(tickers),

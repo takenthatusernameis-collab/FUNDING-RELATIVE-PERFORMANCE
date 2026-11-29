@@ -171,7 +171,7 @@ def main() -> None:
         "",
         "- Volatility is the sample standard deviation of the last 30 completed UTC daily close-to-close returns.",
         "- The current incomplete UTC daily candle is excluded; insufficient history or zero volatility fails closed for the shadow sizing path.",
-        "- Lower-volatility legs receive larger inverse-volatility weights. After 30 matched completed daily portfolio returns, gross leverage is scaled by baseline portfolio volatility divided by shadow portfolio volatility, never below 2x and capped at 5x NAV (also respecting both contract leverage caps). Until then, shadows remain at 2x gross.",
+        "- Lower-volatility legs receive larger inverse-volatility weights. After 30 matched completed daily portfolio returns, gross leverage is scaled by baseline portfolio volatility divided by shadow portfolio volatility, bounded between 0.5x and 5x NAV (also respecting both contract leverage caps). Until then, shadows remain at baseline gross exposure (normally 2x NAV).",
         "- Each shadow has its own NAV, positions, fees, confirmed funding, risk state and equity curve. The baseline account remains unchanged. The 25% drawdown latch applies independently and is not relaxed by the leverage target.",
         "- Funding cashflows are booked only from confirmed settlement history with a stored mark at or before settlement. Current funding rates are selection signals, not realized income.",
         "- The alternatives begin from their first verified inverse-volatility paper execution; earlier baseline history is not fabricated or retroactively rewritten.",

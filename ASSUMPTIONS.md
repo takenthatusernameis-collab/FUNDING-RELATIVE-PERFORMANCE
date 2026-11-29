@@ -10,3 +10,7 @@
 8. The two paths are independent accounts with equal starting capital and matched sizing/cost assumptions. They are not netted against each other.
 9. This is forward paper research, not a historical backtest or profitability claim.
 10. State-branch write conflicts must be reconciled from the latest remote state; never force-push.
+11. The inverse-volatility shadows use the sample standard deviation of 30 completed UTC daily close-to-close returns; the current incomplete daily candle is excluded.
+12. The two inverse-volatility target weights are normalized reciprocals of the two leg volatilities. Combined target gross notional is held at 2× shadow NAV before lot rounding, matching the baseline gross target.
+13. Inverse-volatility shadows are independent forward paper accounts. Their first equity point is their first successful shadow execution; they are not backtested or retroactively spliced into the baseline history.
+14. If volatility history is insufficient/invalid or simulated execution fails, the affected shadow remains flat for that decision. The baseline account is not blocked and no equal-notional fallback is substituted.

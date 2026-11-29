@@ -11,3 +11,10 @@
 - Risk: 25% daily peak-to-trough drawdown latch; halted accounts do not restart automatically.
 - Persistence: market snapshots on market-data; accounts and cycle events on state; source on main.
 - No private endpoints, exchange credentials, wallet access, testnet or live orders.
+
+- Shadow accounts: direct inverse-volatility and inverse inverse-volatility, one per baseline direction.
+- Volatility estimator: sample standard deviation of 30 completed daily close-to-close returns in UTC; excludes the current incomplete day.
+- Sizing: normalized inverse-volatility weights; the lower-volatility leg receives the larger share. Combined target gross notional remains 2× NAV before lot/contract rounding.
+- Shadow execution uses the same decision timestamp, selected instruments, direction, public order-book depth checks, fees, funding settlement processing and independent risk limits as its matched baseline.
+- Volatility/history or shadow execution failures are isolated to the affected shadow; baseline funding accounts continue unchanged. No equal-weight fallback is silently substituted.
+- Shadow accounts start from their first successful inverse-volatility execution; existing baseline history is not synthetically reconstructed.

@@ -1,4 +1,4 @@
-name: FUNDING RELATIVE PERFORMANCE — TWO PAPER PATHS
+name: FUNDING RELATIVE PERFORMANCE — FOUR PAPER EQUITY PATHS
 on:
   push:
     branches: [main]
@@ -59,7 +59,7 @@ jobs:
           PAPER_STATE_DIR: ../state
           MARKET_DATA_DIR: ../market-data
         run: python scripts/funding_paper_cycle.py
-      - name: Build dual paper status and equity curves
+      - name: Build four paper equity curves and status
         if: always()
         working-directory: strategy
         env:

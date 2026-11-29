@@ -1,5 +1,9 @@
 name: FUNDING RELATIVE PERFORMANCE — TWO PAPER PATHS
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/activations/funding-first-run-once"
   schedule:
     - cron: "*/5 * * * *"
     - cron: "1 0 * * *"

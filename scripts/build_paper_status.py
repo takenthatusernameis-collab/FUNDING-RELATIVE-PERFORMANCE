@@ -97,6 +97,16 @@ def main() -> None:
         "| Open positions | " + " | ".join(metrics[k]["positions"] for k in NAMES) + " |",
         "| Halted | " + " | ".join(str(state["halted"][k]) for k in NAMES) + " |",
         "",
+        "## Inverse-volatility leverage controls",
+        "",
+        *[
+            f"- {key}: {state.get('inverse_volatility_status', {}).get(key, {}).get('leverage_status', 'BASELINE_2X_NOT_YET_RISK_MATCHED')}; "
+            f"gross leverage {state.get('inverse_volatility_status', {}).get(key, {}).get('gross_leverage', '2')}x; "
+            f"matched daily returns {state.get('inverse_volatility_status', {}).get(key, {}).get('matched_daily_returns', 0)}; "
+            f"risk sample {state.get('inverse_volatility_status', {}).get(key, {}).get('leverage_reason') or 'no fallback reason'}"
+            for key in ("direct_inverse_volatility", "inverse_inverse_volatility")
+        ],
+        "",
         "## Latest selected funding extremes",
     ]
     latest_selection = (

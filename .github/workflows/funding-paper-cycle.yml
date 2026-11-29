@@ -48,6 +48,18 @@ jobs:
           PAPER_STATE_DIR: ../state
           MARKET_DATA_DIR: ../market-data
         run: python scripts/funding_paper_cycle.py
+      - name: Build dual paper status and equity curves
+        if: always()
+        working-directory: strategy
+        env:
+          PAPER_STATE_DIR: ../state
+          REPORT_ROOT: ..
+        run: |
+          if [ -f ../state/funding_accounts.json ]; then
+            python scripts/build_paper_status.py
+          else
+            echo "Paper state not initialized; no equity report to build."
+          fi
       - name: Publish market snapshots
         if: always()
         working-directory: market-data
@@ -76,6 +88,15 @@ jobs:
             git commit -m "Persist dual funding paper state $RUN_ID"
             git push origin HEAD:state
           fi
+      - name: Publish status and equity curves to main
+        if: always() && hashFiles('PAPER_STATUS.md') != ''
+        working-directory: strategy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../PAPER_STATUS.md ../direct_funding_equity_curve.svg ../inverse_funding_equity_curve.svg
+          git commit -m "Refresh dual funding paper status [skip ci]" || true
+          git push origin HEAD:main
       - name: Upload cycle report
         if: always()
         uses: actions/upload-artifact@v4

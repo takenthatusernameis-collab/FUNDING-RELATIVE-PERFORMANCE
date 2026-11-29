@@ -3,13 +3,13 @@
 **PAPER ONLY · NO LIVE ORDERS**
 
 - Last daily decision date: 2026-11-29
-- Latest completed cycle records: 2
+- Latest completed cycle records: 3
 - Inverse-volatility shadows use the same selected instruments and directions as their baseline path, with 30 completed daily close-to-close returns and unchanged total gross notional.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
 |---|---:|---:|---:|---:|
 | Starting capital | 100 USDT | 100 USDT | 100 USDT | 100 USDT |
-| Current NAV | 99.286107118000000 USDT | 99.27260439399999999999999999 USDT | 100.45120336 USDT | 100.0187549460000000000000000 USDT |
+| Current NAV | 98.710947118000000 USDT | 98.38392439399999999999999999 USDT | 101.02636336 USDT | 100.9074349460000000000000000 USDT |
 | Confirmed funding | 0 USDT | 0 USDT | 0 USDT | 0 USDT |
 | Fees paid | 0.039942882 USDT | 0.039645606 USDT | 0.03995664 USDT | 0.039755054 USDT |
 | Open positions | 2 | 2 | 2 | 2 |
@@ -20,7 +20,8 @@
 - Highest positive: CSOPSKHYNIX2L_USDT (0.001049)
 - Most negative: THE_USDT (-0.009811)
 - Eligible instruments: 1086
-- Inverse-volatility estimate: unavailable — no reason reported
+- Highest-positive instrument 30-day realized volatility: 0.1181463063465738657019610729
+- Most-negative instrument 30-day realized volatility: 0.06721605587886306134472324417
 
 ## Direct funding extremes
 

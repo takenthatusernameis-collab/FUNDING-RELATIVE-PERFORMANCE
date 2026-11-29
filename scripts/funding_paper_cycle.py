@@ -572,20 +572,29 @@ def main() -> int:
                 continue
             long_row = selection[cfg["long"]]
             short_row = selection[cfg["short"]]
-            opened = open_pair_inverse_volatility(
-                client, account, long_row, short_row,
-                pair_volatility[str(long_row["instrument"]["symbol"])],
-                pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
-            )
-            entry_events.extend({"account": key, **x} for x in opened)
-            append_current_snapshot(account, tickers, server_ms)
-            state["inverse_volatility_status"][key] = {
-                "status": "ACTIVE",
-                "timestamp_ms": server_ms,
-                "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                "long_volatility": str(pair_volatility["long"]),
-                "short_volatility": str(pair_volatility["short"]),
-            }
+            try:
+                opened = open_pair_inverse_volatility(
+                    client, account, long_row, short_row,
+                    pair_volatility[str(long_row["instrument"]["symbol"])],
+                    pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
+                )
+                entry_events.extend({"account": key, **x} for x in opened)
+                append_current_snapshot(account, tickers, server_ms)
+                state["inverse_volatility_status"][key] = {
+                    "status": "ACTIVE",
+                    "timestamp_ms": server_ms,
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                    "long_volatility": str(pair_volatility[str(long_row["instrument"]["symbol"])]),
+                    "short_volatility": str(pair_volatility[str(short_row["instrument"]["symbol"])]),
+                }
+            except Exception as exc:
+                state["inverse_volatility_status"][key] = {
+                    "status": "SKIPPED_EXECUTION_FAILURE",
+                    "timestamp_ms": server_ms,
+                    "reason": f"{type(exc).__name__}: {str(exc)[:240]}",
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                }
+                append_current_snapshot(account, tickers, server_ms)
 
         state["last_decision_date"] = decision_date
         state["selection_history"].append({

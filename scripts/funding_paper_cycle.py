@@ -586,21 +586,34 @@ def main() -> int:
             short_row = selection[cfg["short"]]
             try:
                 base_account = state["accounts"][cfg["baseline"]]
-                baseline_vol, shadow_vol, matched_days = matched_portfolio_volatility(
-                    base_account.get("equity_curve", []),
-                    account.get("equity_curve", []),
-                    as_of_timestamp_ms=server_ms,
-                    lookback_returns=30,
-                )
+                baseline_vol = None
+                shadow_vol = None
+                matched_days = 0
+                requested_gross_leverage = LEVERAGE
+                gross_leverage = LEVERAGE
+                leverage_status = "BASELINE_2X_INSUFFICIENT_MATCHED_HISTORY"
+                leverage_reason = None
                 max_contract_leverage = min(
                     decimal(long_row["instrument"].get("max_leverage", "5"), "long max leverage"),
                     decimal(short_row["instrument"].get("max_leverage", "5"), "short max leverage"),
                 )
-                gross_leverage, requested_gross_leverage = risk_matched_gross_leverage(
-                    baseline_vol, shadow_vol,
-                    base_gross_leverage=LEVERAGE,
-                    max_gross_leverage=min(D("5"), max_contract_leverage),
-                )
+                try:
+                    baseline_vol, shadow_vol, matched_days = matched_portfolio_volatility(
+                        base_account.get("equity_curve", []),
+                        account.get("equity_curve", []),
+                        as_of_timestamp_ms=server_ms,
+                        lookback_returns=30,
+                    )
+                    gross_leverage, requested_gross_leverage = risk_matched_gross_leverage(
+                        baseline_vol, shadow_vol,
+                        base_gross_leverage=LEVERAGE,
+                        max_gross_leverage=min(D("5"), max_contract_leverage),
+                    )
+                    leverage_status = "RISK_MATCHED"
+                except (ValueError, ArithmeticError) as risk_exc:
+                    # Missing/invalid matched history must not flatten or skip
+                    # the shadow path. Keep its known baseline 2x gross exposure.
+                    leverage_reason = f"{type(risk_exc).__name__}: {str(risk_exc)[:200]}"
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,
                     pair_volatility[str(long_row["instrument"]["symbol"])],
@@ -615,8 +628,10 @@ def main() -> int:
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
                     "long_volatility": str(pair_volatility[str(long_row["instrument"]["symbol"])]),
                     "short_volatility": str(pair_volatility[str(short_row["instrument"]["symbol"])]),
-                    "baseline_portfolio_volatility": str(baseline_vol),
-                    "shadow_portfolio_volatility": str(shadow_vol),
+                    "leverage_status": leverage_status,
+                    "leverage_reason": leverage_reason,
+                    "baseline_portfolio_volatility": None if baseline_vol is None else str(baseline_vol),
+                    "shadow_portfolio_volatility": None if shadow_vol is None else str(shadow_vol),
                     "matched_daily_returns": matched_days,
                     "requested_gross_leverage": str(requested_gross_leverage),
                     "gross_leverage": str(gross_leverage),

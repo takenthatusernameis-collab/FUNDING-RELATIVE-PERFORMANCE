@@ -6,6 +6,8 @@ from funding_relative_performance.volatility import (
     inverse_volatility_targets,
     inverse_volatility_weights,
     trailing_realized_volatility,
+    matched_portfolio_volatility,
+    risk_matched_gross_leverage,
 )
 
 DAY = 86_400_000
@@ -120,3 +122,40 @@ def test_existing_v1_state_migrates_without_replacing_primary_accounts(tmp_path,
         "direct_inverse_volatility", "inverse_inverse_volatility",
     }
     assert migrated["accounts"]["direct_inverse_volatility"]["cash"] == "100"
+
+
+def test_risk_matched_leverage_scales_only_when_shadow_risk_is_lower():
+    leverage, requested = risk_matched_gross_leverage(D("0.04"), D("0.02"))
+    assert leverage == D("4")
+    assert requested == D("4")
+    assert risk_matched_gross_leverage(D("0.02"), D("0.04"))[0] == D("2")
+
+
+def test_risk_matched_leverage_is_capped():
+    leverage, requested = risk_matched_gross_leverage(D("0.10"), D("0.01"))
+    assert requested == D("20")
+    assert leverage == D("5")
+
+
+def test_matched_portfolio_volatility_uses_completed_common_days_only():
+    baseline = []
+    shadow = []
+    for day in range(1, 34):
+        baseline.append({"timestamp_ms": day * DAY + 1000, "nav": str(100 + day * (1 if day % 2 else -1))})
+        shadow.append({"timestamp_ms": day * DAY + 2000, "nav": str(100 + day * (0.5 if day % 2 else -0.5))})
+    # Current UTC day is excluded even if an extreme point is present.
+    baseline.append({"timestamp_ms": AS_OF, "nav": "1"})
+    shadow.append({"timestamp_ms": AS_OF, "nav": "100000"})
+    base_vol, shadow_vol, count = matched_portfolio_volatility(
+        baseline, shadow, as_of_timestamp_ms=AS_OF, lookback_returns=20
+    )
+    assert count == 20
+    assert base_vol > 0 and shadow_vol > 0
+
+
+def test_matched_portfolio_volatility_fails_closed_on_short_history():
+    points = [{"timestamp_ms": day * DAY, "nav": str(100 + day)} for day in range(1, 8)]
+    with pytest.raises(ValueError, match="Insufficient matched"):
+        matched_portfolio_volatility(
+            points, points, as_of_timestamp_ms=AS_OF, lookback_returns=20
+        )

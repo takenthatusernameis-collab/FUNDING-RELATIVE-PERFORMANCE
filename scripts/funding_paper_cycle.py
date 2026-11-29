@@ -250,6 +250,9 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
                     state["last_processed_settlements"][account_key][key] = True
                     state["funding_ledger"][account_key].append(event)
                     events.append({"account": account_key, "event": "FUNDING", **event})
+        # Revalue after confirmed funding cashflows so the same cycle's NAV mark
+        # includes every settlement just applied above.
+        nav = portfolio_nav(account, marks)
         append_equity_snapshot(account, server_ms, nav, long_notional, short_notional)
         risk = account.get("daily_risk", {})
         if risk.get("stop_triggered") and not state["halted"][account_key]:

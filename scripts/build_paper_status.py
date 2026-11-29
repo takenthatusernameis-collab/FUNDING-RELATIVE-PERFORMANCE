@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 from decimal import Decimal
+
+from funding_relative_performance.mexc_portfolio import portfolio_nav
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -57,8 +59,7 @@ def main() -> None:
     direct = state["accounts"]["direct"]
     inverse = state["accounts"]["inverse"]
     for key, account in (("direct", direct), ("inverse", inverse)):
-        curve = account.get("equity_curve", [])
-        nav = curve[-1]["nav"] if curve else account["initial_capital"]
+        nav = str(portfolio_nav(account, {}))
         lines[-1] += f" {nav} USDT |" if key == "direct" else f" {nav} USDT |"
     lines += [
         f"| Confirmed funding | {direct['confirmed_funding']} USDT | {inverse['confirmed_funding']} USDT |",

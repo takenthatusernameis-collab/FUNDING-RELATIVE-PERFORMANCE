@@ -501,6 +501,9 @@ def find_settlement_mark(data_root: Path, instrument_id: int, settlement_ms: int
 def main() -> int:
     ROOT.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
+    # Migrate and persist v1 state before any exchange call can fail.
+    state = load_state()
+    save_state(state)
     client = MEXCPublicClient()
     server_ms = client.server_time_ms()
     instruments = client.instruments(usdt_only=True)
@@ -513,11 +516,6 @@ def main() -> int:
         raise RuntimeError(f"Ticker coverage below 98% ({coverage:.2%}); fail closed")
     snapshot_ms = max(int(x["timestamp_ms"]) for x in tickers)
     persist_market_snapshot(tickers, snapshot_ms)
-    state = load_state()
-    # Persist a valid genesis account file before any market-data gate can fail.
-    # A failed first cycle therefore remains recoverable and auditable.
-    if not STATE_FILE.exists():
-        save_state(state)
     settlement_events = mark_and_settle(client, state, tickers, server_ms)
     decision_date = datetime.fromtimestamp(server_ms / 1000, tz=UTC).date().isoformat()
     selection = None

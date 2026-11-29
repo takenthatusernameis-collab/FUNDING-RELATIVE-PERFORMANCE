@@ -19,6 +19,10 @@ from funding_relative_performance.mexc_portfolio import (
 from funding_relative_performance.mexc_paper import (
     base_quantity_rules, simulate_mexc_fill,
 )
+from funding_relative_performance.volatility import (
+    DAY_MS, DEFAULT_LOOKBACK_DAYS, inverse_volatility_targets,
+    trailing_realized_volatility,
+)
 
 D = Decimal
 ZERO = D("0")
@@ -45,6 +49,23 @@ ACCOUNTS = {
         "short": "highest_positive",
     },
 }
+SHADOW_ACCOUNTS = {
+    "direct_inverse_volatility": {
+        "account_id": "mexc-funding-direct-inverse-vol-100usdt-v1",
+        "strategy_id": "direct-funding-extremes-inverse-volatility-sizing-v1",
+        "long": "highest_positive",
+        "short": "most_negative",
+        "baseline": "direct",
+    },
+    "inverse_inverse_volatility": {
+        "account_id": "mexc-funding-inverse-inverse-vol-100usdt-v1",
+        "strategy_id": "inverse-funding-extremes-inverse-volatility-sizing-v1",
+        "long": "most_negative",
+        "short": "highest_positive",
+        "baseline": "inverse",
+    },
+}
+ALL_ACCOUNT_CONFIGS = {**ACCOUNTS, **SHADOW_ACCOUNTS}
 
 
 def decimal(value: object, field: str) -> Decimal:
@@ -58,22 +79,26 @@ def decimal(value: object, field: str) -> Decimal:
 
 
 def initial_state() -> dict[str, Any]:
+    keys = set(ALL_ACCOUNT_CONFIGS)
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "accounts": {
             key: initial_portfolio_state(
                 INITIAL_CAPITAL,
                 account_id=cfg["account_id"],
                 strategy_id=cfg["strategy_id"],
             )
-            for key, cfg in ACCOUNTS.items()
+            for key, cfg in ALL_ACCOUNT_CONFIGS.items()
         },
         "last_decision_date": None,
-        "last_processed_settlements": {"direct": {}, "inverse": {}},
-        "funding_ledger": {"direct": [], "inverse": []},
+        "last_processed_settlements": {key: {} for key in keys},
+        "funding_ledger": {key: [] for key in keys},
         "selection_history": [],
         "cycle_history": [],
-        "halted": {"direct": False, "inverse": False},
+        "halted": {key: False for key in keys},
+        "inverse_volatility_status": {
+            key: {"status": "NOT_INITIALIZED"} for key in SHADOW_ACCOUNTS
+        },
     }
 
 
@@ -81,8 +106,41 @@ def load_state() -> dict[str, Any]:
     if not STATE_FILE.exists():
         return initial_state()
     value = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    if value.get("schema_version") != 1 or set(value.get("accounts", {})) != set(ACCOUNTS):
-        raise RuntimeError("State schema/account identity mismatch; refusing reset")
+    expected_primary = set(ACCOUNTS)
+    expected_all = set(ALL_ACCOUNT_CONFIGS)
+    if value.get("schema_version") not in {1, 2}:
+        raise RuntimeError("Unsupported paper state schema; refusing reset")
+    existing = set(value.get("accounts", {}))
+    if existing not in {frozenset(expected_primary), frozenset(expected_all)}:
+        raise RuntimeError("State account identity mismatch; refusing reset")
+    # Non-destructive v1 -> v2 migration. Existing primary positions, cash,
+    # funding ledgers and equity points are retained byte-for-byte in meaning.
+    value.setdefault("last_processed_settlements", {})
+    value.setdefault("funding_ledger", {})
+    value.setdefault("halted", {})
+    for key, cfg in SHADOW_ACCOUNTS.items():
+        value["accounts"].setdefault(
+            key,
+            initial_portfolio_state(
+                INITIAL_CAPITAL,
+                account_id=cfg["account_id"],
+                strategy_id=cfg["strategy_id"],
+            ),
+        )
+    for key in expected_all:
+        value["last_processed_settlements"].setdefault(key, {})
+        value["funding_ledger"].setdefault(key, [])
+        value["halted"].setdefault(key, False)
+    value.setdefault("inverse_volatility_status", {
+        key: {"status": "NOT_INITIALIZED"} for key in SHADOW_ACCOUNTS
+    })
+    for key in SHADOW_ACCOUNTS:
+        value["inverse_volatility_status"].setdefault(
+            key, {"status": "NOT_INITIALIZED"}
+        )
+    value.setdefault("selection_history", [])
+    value.setdefault("cycle_history", [])
+    value["schema_version"] = 2
     return value
 
 
@@ -143,11 +201,22 @@ def select_extremes(instruments: list[dict[str, Any]], tickers: list[dict[str, A
 
 
 def size_leg(instrument: dict[str, Any], nav: Decimal, mark: Decimal) -> Decimal:
+    return size_leg_notional(instrument, nav, mark)
+
+
+def size_leg_notional(
+    instrument: dict[str, Any], target_notional: Decimal, mark: Decimal
+) -> Decimal:
     step, minimum, maximum, _ = base_quantity_rules(instrument, mark)
-    raw = nav / mark
+    if target_notional <= ZERO or mark <= ZERO:
+        raise ValueError("Target notional and mark must be positive")
+    raw = target_notional / mark
     quantity = (raw / step).to_integral_value(rounding=ROUND_DOWN) * step
     if quantity < minimum or quantity > maximum:
-        raise ValueError(f"Venue lot bounds reject {instrument['symbol']}")
+        raise ValueError(
+            f"Venue lot bounds reject {instrument['symbol']} "
+            f"for target notional {target_notional}"
+        )
     return quantity
 
 
@@ -199,6 +268,143 @@ def open_pair(client: MEXCPublicClient, account: dict[str, Any],
                 else short_row["rate"] if side == "short" else
                 (long_row["rate"] if instrument["instrument_id"] == long_row["instrument"]["instrument_id"] else short_row["rate"])
             ),
+        })
+    return events
+
+
+def estimate_realized_volatility(
+    client: MEXCPublicClient,
+    instrument: dict[str, Any],
+    *,
+    as_of_timestamp_ms: int,
+    lookback_days: int = DEFAULT_LOOKBACK_DAYS,
+) -> Decimal:
+    """Estimate trailing sample volatility from completed UTC daily closes."""
+    day_boundary = (as_of_timestamp_ms // DAY_MS) * DAY_MS
+    start_ms = day_boundary - (lookback_days + 10) * DAY_MS
+    candles = client.candles(
+        str(instrument["symbol"]),
+        start_timestamp_ms=start_ms,
+        end_timestamp_ms=day_boundary,
+        interval="Day1",
+    )
+    return trailing_realized_volatility(
+        candles,
+        as_of_timestamp_ms=as_of_timestamp_ms,
+        lookback_days=lookback_days,
+    )
+
+
+def estimate_pair_volatility(
+    client: MEXCPublicClient,
+    long_row: dict[str, Any],
+    short_row: dict[str, Any],
+    *,
+    as_of_timestamp_ms: int,
+) -> dict[str, Decimal]:
+    cache: dict[int, Decimal] = {}
+    result: dict[str, Decimal] = {}
+    for side, row in (("long", long_row), ("short", short_row)):
+        instrument_id = int(row["instrument"]["instrument_id"])
+        if instrument_id not in cache:
+            cache[instrument_id] = estimate_realized_volatility(
+                client, row["instrument"],
+                as_of_timestamp_ms=as_of_timestamp_ms,
+            )
+        result[side] = cache[instrument_id]
+    return result
+
+
+def append_current_snapshot(
+    account: dict[str, Any],
+    tickers: list[dict[str, Any]],
+    timestamp_ms: int,
+) -> Decimal:
+    ticker_by_symbol = {str(row["symbol"]): row for row in tickers}
+    marks = {
+        int(position["instrument_id"]): ticker_by_symbol[position["symbol"]]
+        for position in account.get("positions", [])
+    }
+    nav = portfolio_nav(account, marks)
+    long_notional = sum(
+        (
+            decimal(position["quantity"], "quantity")
+            * decimal(marks[int(position["instrument_id"])]["mark_price"], "mark")
+            for position in account.get("positions", [])
+            if position["side"] == "long"
+        ),
+        ZERO,
+    )
+    short_notional = sum(
+        (
+            decimal(position["quantity"], "quantity")
+            * decimal(marks[int(position["instrument_id"])]["mark_price"], "mark")
+            for position in account.get("positions", [])
+            if position["side"] == "short"
+        ),
+        ZERO,
+    )
+    append_equity_snapshot(
+        account, timestamp_ms, nav, long_notional, short_notional
+    )
+    return nav
+
+
+def open_pair_inverse_volatility(
+    client: MEXCPublicClient,
+    account: dict[str, Any],
+    long_row: dict[str, Any],
+    short_row: dict[str, Any],
+    long_volatility: Decimal,
+    short_volatility: Decimal,
+    timestamp_ms: int,
+) -> list[dict[str, Any]]:
+    """Open a matched-gross pair with inverse-volatility notional weights."""
+    nav = portfolio_nav(account, {})
+    long_notional, short_notional, long_weight, short_weight = (
+        inverse_volatility_targets(
+            nav, long_volatility, short_volatility,
+            gross_leverage=LEVERAGE,
+        )
+    )
+    proposals = []
+    for row, side, target, vol, weight in (
+        (long_row, "long", long_notional, long_volatility, long_weight),
+        (short_row, "short", short_notional, short_volatility, short_weight),
+    ):
+        instrument, ticker = row["instrument"], row["ticker"]
+        mark = row["mark"]
+        quantity = size_leg_notional(instrument, target, mark)
+        fill = get_fill(
+            client, instrument,
+            "buy" if side == "long" else "sell",
+            quantity, timestamp_ms,
+        )
+        proposals.append((instrument, ticker, side, fill, target, vol, weight))
+
+    # Do not mutate the shadow account until both fills pass depth and impact gates.
+    events = []
+    for instrument, ticker, side, fill, target, vol, weight in proposals:
+        position = open_paper_position(
+            account, instrument, ticker, side,
+            fill.average_price / D("10"), fill, timestamp_ms,
+            leverage=LEVERAGE,
+        )
+        position["instrument"] = instrument
+        position["sizing_method"] = "INVERSE_30D_REALIZED_VOLATILITY"
+        position["realized_volatility_30d"] = str(vol)
+        position["inverse_volatility_weight"] = str(weight)
+        position["target_notional_usdt"] = str(target)
+        events.append({
+            "event": "OPEN_INVERSE_VOLATILITY",
+            "symbol": instrument["symbol"],
+            "side": side,
+            "quantity": str(fill.filled_quantity),
+            "fill_price": str(fill.average_price),
+            "fee": str(fill.fee),
+            "target_notional_usdt": str(target),
+            "realized_volatility_30d": str(vol),
+            "inverse_volatility_weight": str(weight),
         })
     return events
 
@@ -318,6 +524,21 @@ def main() -> int:
     entry_events = []
     if state["last_decision_date"] != decision_date:
         selection = select_extremes(instruments, tickers)
+        selected_rows = {
+            "highest_positive": selection["highest_positive"],
+            "most_negative": selection["most_negative"],
+        }
+        pair_volatility = None
+        volatility_error = None
+        try:
+            pair_volatility = estimate_pair_volatility(
+                client,
+                selected_rows["highest_positive"],
+                selected_rows["most_negative"],
+                as_of_timestamp_ms=server_ms,
+            )
+        except Exception as exc:
+            volatility_error = f"{type(exc).__name__}: {str(exc)[:240]}"
         for key, cfg in ACCOUNTS.items():
             account = state["accounts"][key]
             if state["halted"][key]:
@@ -332,22 +553,39 @@ def main() -> int:
             entry_events.extend({"account": key, **x} for x in opened)
             # Replace the pre-entry mark at this same timestamp with the actual
             # post-fee, post-fill NAV and exposures for a correct first point.
-            marks = {
-                int(p["instrument_id"]): next(
-                    x for x in tickers if x["symbol"] == p["symbol"]
-                )
-                for p in account.get("positions", [])
+            append_current_snapshot(account, tickers, server_ms)
+
+        for key, cfg in SHADOW_ACCOUNTS.items():
+            account = state["accounts"][key]
+            if state["halted"][key]:
+                continue
+            close_events = close_account(client, account, server_ms)
+            entry_events.extend({"account": key, **x} for x in close_events)
+            if pair_volatility is None:
+                state["inverse_volatility_status"][key] = {
+                    "status": "SKIPPED_INSUFFICIENT_OR_INVALID_VOLATILITY",
+                    "timestamp_ms": server_ms,
+                    "reason": volatility_error,
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                }
+                append_current_snapshot(account, tickers, server_ms)
+                continue
+            long_row = selection[cfg["long"]]
+            short_row = selection[cfg["short"]]
+            opened = open_pair_inverse_volatility(
+                client, account, long_row, short_row,
+                pair_volatility["long"], pair_volatility["short"], server_ms,
+            )
+            entry_events.extend({"account": key, **x} for x in opened)
+            append_current_snapshot(account, tickers, server_ms)
+            state["inverse_volatility_status"][key] = {
+                "status": "ACTIVE",
+                "timestamp_ms": server_ms,
+                "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                "long_volatility": str(pair_volatility["long"]),
+                "short_volatility": str(pair_volatility["short"]),
             }
-            nav = portfolio_nav(account, marks)
-            long_notional = sum(
-                (decimal(p["quantity"], "quantity") * decimal(marks[int(p["instrument_id"])]["mark_price"], "mark")
-                 for p in account.get("positions", []) if p["side"] == "long"), ZERO
-            )
-            short_notional = sum(
-                (decimal(p["quantity"], "quantity") * decimal(marks[int(p["instrument_id"])]["mark_price"], "mark")
-                 for p in account.get("positions", []) if p["side"] == "short"), ZERO
-            )
-            append_equity_snapshot(account, server_ms, nav, long_notional, short_notional)
+
         state["last_decision_date"] = decision_date
         state["selection_history"].append({
             "timestamp_ms": server_ms,
@@ -356,7 +594,74 @@ def main() -> int:
             "most_negative": {"symbol": selection["most_negative"]["instrument"]["symbol"],
                               "rate": str(selection["most_negative"]["rate"])},
             "eligible_count": selection["eligible_count"],
+            "inverse_volatility": (
+                {
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                    "long_volatility": str(pair_volatility["long"]),
+                    "short_volatility": str(pair_volatility["short"]),
+                }
+                if pair_volatility is not None else {
+                    "status": "UNAVAILABLE",
+                    "reason": volatility_error,
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                }
+            ),
         })
+    else:
+        # Bootstrap new shadow accounts once from the already-open baseline pair.
+        # This preserves the existing baseline histories; shadow paths start at
+        # their own first verified inverse-volatility execution.
+        ticker_by_symbol = {str(row["symbol"]): row for row in tickers}
+        for key, cfg in SHADOW_ACCOUNTS.items():
+            account = state["accounts"][key]
+            base_account = state["accounts"][cfg["baseline"]]
+            if state["halted"][key] or account.get("positions") or not base_account.get("positions"):
+                continue
+            base_long = next((p for p in base_account["positions"] if p["side"] == "long"), None)
+            base_short = next((p for p in base_account["positions"] if p["side"] == "short"), None)
+            if base_long is None or base_short is None:
+                continue
+            long_ticker = ticker_by_symbol.get(base_long["symbol"])
+            short_ticker = ticker_by_symbol.get(base_short["symbol"])
+            if long_ticker is None or short_ticker is None:
+                state["inverse_volatility_status"][key] = {
+                    "status": "WAITING_FOR_CURRENT_MARKS",
+                    "timestamp_ms": server_ms,
+                }
+                continue
+            long_row = {
+                "instrument": base_long["instrument"], "ticker": long_ticker,
+                "mark": decimal(long_ticker["mark_price"], "long mark"), "rate": ZERO,
+            }
+            short_row = {
+                "instrument": base_short["instrument"], "ticker": short_ticker,
+                "mark": decimal(short_ticker["mark_price"], "short mark"), "rate": ZERO,
+            }
+            try:
+                pair_volatility = estimate_pair_volatility(
+                    client, long_row, short_row, as_of_timestamp_ms=server_ms
+                )
+                opened = open_pair_inverse_volatility(
+                    client, account, long_row, short_row,
+                    pair_volatility["long"], pair_volatility["short"], server_ms,
+                )
+                entry_events.extend({"account": key, **x} for x in opened)
+                append_current_snapshot(account, tickers, server_ms)
+                state["inverse_volatility_status"][key] = {
+                    "status": "ACTIVE",
+                    "timestamp_ms": server_ms,
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                    "long_volatility": str(pair_volatility["long"]),
+                    "short_volatility": str(pair_volatility["short"]),
+                    "bootstrap_from_baseline": cfg["baseline"],
+                }
+            except Exception as exc:
+                state["inverse_volatility_status"][key] = {
+                    "status": "WAITING_FOR_VALID_VOLATILITY_OR_EXECUTION",
+                    "timestamp_ms": server_ms,
+                    "reason": f"{type(exc).__name__}: {str(exc)[:240]}",
+                    "lookback_days": DEFAULT_LOOKBACK_DAYS,
+                }
     report = {
         "timestamp_ms": server_ms, "mode": "FIVE_MINUTE_PAPER_MONITOR",
         "universe_count": len(instruments), "ticker_count": len(tickers),
@@ -367,6 +672,7 @@ def main() -> int:
                               "rate": str(selection["most_negative"]["rate"])},
         },
         "settlement_events": settlement_events, "entry_events": entry_events,
+        "inverse_volatility_status": state["inverse_volatility_status"],
         "accounts": {},
         "halted": state["halted"],
     }

@@ -68,7 +68,8 @@ def shadow_sizing_detail(account: dict) -> str:
         items.append(
             f"{position['symbol']} {position['side']}: "
             f"{Decimal(str(position['inverse_volatility_weight'])) * Decimal('100'):.2f}% "
-            f"weight, {position['realized_volatility_30d']} 30d volatility"
+            f"weight, {position['realized_volatility_30d']} 30d asset volatility, "
+            f"{position.get('gross_leverage_target', '2')}x target gross leverage"
         )
     return "; ".join(items)
 
@@ -85,8 +86,7 @@ def main() -> None:
         "",
         f"- Last daily decision date: {state.get('last_decision_date') or 'Not yet completed'}",
         f"- Latest completed cycle records: {len(state.get('cycle_history', []))}",
-        "- Inverse-volatility shadows use the same selected instruments and directions as their "
-        "baseline path, with 30 completed daily close-to-close returns and unchanged total gross notional.",
+        "- Inverse-volatility paths use the same instruments and directions as their baselines. Once 30 matched completed daily portfolio returns exist, gross exposure scales to match baseline realized portfolio volatility, capped at 5x NAV.",
         "",
         "| Metric | " + " | ".join(headings) + " |",
         "|---|" + "---:|" * len(NAMES),
@@ -161,8 +161,8 @@ def main() -> None:
         "",
         "- Volatility is the sample standard deviation of the last 30 completed UTC daily close-to-close returns.",
         "- The current incomplete UTC daily candle is excluded; insufficient history or zero volatility fails closed for the shadow sizing path.",
-        "- Shadow targets keep combined gross notional at 2× NAV before lot rounding. Lower-volatility legs receive larger weights.",
-        "- Each shadow has its own NAV, positions, fees, confirmed funding, risk state and equity curve. It does not modify the equal-notional account.",
+        "- Lower-volatility legs receive larger inverse-volatility weights. After 30 matched completed daily portfolio returns, gross leverage is scaled by baseline portfolio volatility divided by shadow portfolio volatility, never below 2x and capped at 5x NAV (also respecting both contract leverage caps). Until then, shadows remain at 2x gross.",
+        "- Each shadow has its own NAV, positions, fees, confirmed funding, risk state and equity curve. The baseline account remains unchanged. The 25% drawdown latch applies independently and is not relaxed by the leverage target.",
         "- Funding cashflows are booked only from confirmed settlement history with a stored mark at or before settlement. Current funding rates are selection signals, not realized income.",
         "- The alternatives begin from their first verified inverse-volatility paper execution; earlier baseline history is not fabricated or retroactively rewritten.",
         "- Short samples do not establish profitability.",

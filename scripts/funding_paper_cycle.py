@@ -107,9 +107,10 @@ def select_extremes(instruments: list[dict[str, Any]], tickers: list[dict[str, A
             rate = decimal(ticker["funding_rate"], "funding rate")
             mark = decimal(ticker["mark_price"], "mark price")
             stamp = int(ticker["timestamp_ms"])
-            next_funding = ticker.get("next_funding_timestamp_ms")
-            if mark <= 0 or stamp <= 0 or next_funding is None or int(next_funding) <= 0:
-                raise ValueError("invalid mark or settlement timestamp")
+            # The ticker stream may omit nextSettleTime. Settlement timing is
+            # confirmed from the exchange funding-history endpoint, not inferred.
+            if mark <= 0 or stamp <= 0:
+                raise ValueError("invalid mark or ticker timestamp")
             if abs(int(time.time() * 1000) - stamp) > MAX_MARK_AGE_MS:
                 raise ValueError("stale ticker")
             candidates.append({
@@ -127,7 +128,8 @@ def select_extremes(instruments: list[dict[str, Any]], tickers: list[dict[str, A
         raise RuntimeError(
             f"Both positive and negative funding observations are required "
             f"(positive={len(positive)}, negative={len(negative)}, "
-            f"eligible={len(candidates)}, excluded={len(excluded)})"
+            f"eligible={len(candidates)}, excluded={len(excluded)}, "
+            f"excluded_sample={excluded[:12]})"
         )
     high, low = positive[0], negative[0]
     if high["instrument"]["instrument_id"] == low["instrument"]["instrument_id"]:
@@ -301,6 +303,10 @@ def main() -> int:
     snapshot_ms = max(int(x["timestamp_ms"]) for x in tickers)
     persist_market_snapshot(tickers, snapshot_ms)
     state = load_state()
+    # Persist a valid genesis account file before any market-data gate can fail.
+    # A failed first cycle therefore remains recoverable and auditable.
+    if not STATE_FILE.exists():
+        save_state(state)
     settlement_events = mark_and_settle(client, state, tickers, server_ms)
     decision_date = datetime.fromtimestamp(server_ms / 1000, tz=UTC).date().isoformat()
     selection = None

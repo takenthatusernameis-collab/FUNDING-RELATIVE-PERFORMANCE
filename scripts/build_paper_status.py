@@ -173,7 +173,7 @@ def main() -> None:
         "- Both legs use the same 30 synchronized completed UTC daily close-to-close return observations; the current incomplete UTC day is excluded.",
         "- Long weight = short-leg volatility / (long-leg volatility + short-leg volatility); short weight = 1 - long weight.",
         "- Equal-exposure pair returns = long return - short return. Inverse-vol pair returns = 2 × (long weight × long return - short weight × short return).",
-        "- The leverage multiplier = max(1, equal-exposure pair volatility / inverse-vol pair volatility). Total gross target = 2x baseline gross leverage × this multiplier, capped at 5x NAV and the selected contracts' leverage limits. It never de-levers below the baseline because the reference alternative only scales upward.",
+        "- The leverage multiplier = max(1, equal-exposure pair volatility / inverse-vol pair volatility). Total gross target = baseline 2× NAV gross exposure × this multiplier, capped at 5× NAV and the selected contracts' leverage limits. It never de-levers below baseline because the reference alternative only scales upward.",
         "- Fewer than 30 paired returns falls back to 50/50 weights and the 2x baseline gross target; it does not use NAV-curve volatility or block the shadow path.",
         "- Each shadow has its own NAV, positions, fees, confirmed funding, risk state and equity curve. The baseline account remains unchanged. The 25% drawdown latch applies independently and is not relaxed by the leverage target.",
         "- Funding cashflows are booked only from confirmed settlement history with a stored mark at or before settlement. Current funding rates are selection signals, not realized income.",

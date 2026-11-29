@@ -7,11 +7,12 @@
 5. MEXC public ticker snapshots may be delayed or incomplete; five-minute monitoring is sampled, not continuous.
 6. Simulated fills use visible order-book depth and published taker fees; they do not guarantee achievable live execution.
 7. Funding settlement marks are nearest stored marks at or before settlement, no older than five minutes. Missing marks are unresolved, not estimated.
-8. The two paths are independent accounts with equal starting capital and matched sizing/cost assumptions. They are not netted against each other.
+8. The two strategy hypotheses are independent accounts with equal starting capital and matched sizing/cost assumptions. They are not netted against each other.
 9. This is forward paper research, not a historical backtest or profitability claim.
 10. State-branch write conflicts must be reconciled from the latest remote state; never force-push.
-11. The inverse-volatility shadows use the sample standard deviation of 30 completed UTC daily close-to-close returns; the current incomplete daily candle is excluded.
-12. The two inverse-volatility target weights are normalized reciprocals of the two leg volatilities. Once 30 matched completed daily portfolio returns exist, gross leverage is scaled by baseline portfolio volatility divided by shadow portfolio volatility, bounded between 0.5× and 5× NAV and by both contract limits. Before the sample gate, gross exposure stays at baseline level (normally 2× NAV).
-13. Inverse-volatility shadows are independent forward paper accounts. Their first equity point is their first successful shadow execution; they are not backtested or retroactively spliced into the baseline history.
-14. If volatility history is insufficient/invalid or simulated execution fails, the affected shadow remains flat for that decision. The baseline account is not blocked and no equal-notional fallback is substituted.
-\n15. Risk matching is a backward-looking paper-sizing rule, not a guarantee of future risk equality. The independent 25% drawdown stop remains active; leverage is not increased without 30 matched completed daily returns. If the shadow risk is higher than baseline, exposure may be reduced, subject to a 0.5× gross floor.
+11. Inverse-volatility shadows use the same 30 synchronized completed UTC daily close-to-close return observations for both selected legs; the current incomplete daily candle is excluded.
+12. Long weight = short-leg volatility / (long-leg volatility + short-leg volatility); short weight = 1 - long weight. Equal-exposure pair returns = long return - short return. Inverse-volatility pair returns = 2 × (long weight × long return - short weight × short return).
+13. The leverage multiplier is max(1, equal-exposure pair volatility / inverse-volatility pair volatility). Total gross target = baseline 2× NAV gross exposure × multiplier, capped at 5× NAV and the selected contracts' leverage limits. The multiplier never reduces exposure below baseline; it only increases exposure when inverse-volatility weighting lowers estimated pair volatility.
+14. With fewer than 30 synchronized paired returns, shadows use 50/50 weights and baseline 2× gross exposure. This fallback does not use historical portfolio NAV volatility.
+15. Inverse-volatility shadows are independent forward paper accounts. Their first equity point is their first successful shadow execution; they are not backtested or retroactively spliced into baseline history.
+16. The independent 25% drawdown stop remains active regardless of the leverage overlay. This is a backward-looking paper-sizing rule, not a guarantee of future risk equality.

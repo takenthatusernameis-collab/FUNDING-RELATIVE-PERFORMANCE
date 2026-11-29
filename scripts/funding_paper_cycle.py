@@ -14,6 +14,7 @@ from funding_relative_performance.execution import BookLevel, simulate_orderbook
 from funding_relative_performance.mexc_portfolio import (
     initial_portfolio_state, portfolio_nav, open_paper_position,
     close_paper_position, apply_confirmed_funding, append_equity_snapshot,
+    stop_is_triggered,
 )
 from funding_relative_performance.mexc_paper import (
     base_quantity_rules, simulate_mexc_fill,
@@ -186,7 +187,7 @@ def open_pair(client: MEXCPublicClient, account: dict[str, Any],
     events = []
     for instrument, ticker, side, fill in proposals:
         position = open_paper_position(
-            account, instrument, ticker, side, D("1"), fill, timestamp_ms,
+            account, instrument, ticker, side, fill.average_price / D("10"), fill, timestamp_ms,
             leverage=LEVERAGE,
         )
         position["instrument"] = instrument
@@ -251,12 +252,17 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
                     state["last_processed_settlements"][account_key][key] = True
                     state["funding_ledger"][account_key].append(event)
                     events.append({"account": account_key, "event": "FUNDING", **event})
+        # Any leg-level stop closes the paired book; no orphan leg is retained.
+        stop_hit = any(
+            stop_is_triggered(position, decimal(marks[int(position["instrument_id"])]["mark_price"], "mark"))
+            for position in account.get("positions", [])
+        )
         # Revalue after confirmed funding cashflows so the same cycle's NAV mark
         # includes every settlement just applied above.
         nav = portfolio_nav(account, marks)
         append_equity_snapshot(account, server_ms, nav, long_notional, short_notional)
         risk = account.get("daily_risk", {})
-        if risk.get("stop_triggered") and not state["halted"][account_key]:
+        if (risk.get("stop_triggered") or stop_hit) and not state["halted"][account_key]:
             # Flatten both legs on the first confirmed risk latch; failures abort
             # the cycle so the account remains halted and the flatten can retry.
             close_events = close_account(client, account, server_ms)

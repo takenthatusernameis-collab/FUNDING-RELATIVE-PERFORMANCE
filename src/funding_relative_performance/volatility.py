@@ -125,7 +125,7 @@ def matched_portfolio_volatility(
     if as_of_timestamp_ms <= 0 or lookback_returns < 2:
         raise ValueError("Invalid as-of timestamp or portfolio-volatility lookback")
     cutoff_day = as_of_timestamp_ms // DAY_MS
-    def daily_nav(curve: list[dict[str, Any]]) -> dict[int, Decimal]:
+    def daily_nav(curve: list[dict[str, Any]]) -> dict[int, tuple[int, Decimal]]:
         result: dict[int, Decimal] = {}
         for point in curve:
             stamp = int(point["timestamp_ms"])

@@ -330,6 +330,24 @@ def main() -> int:
                 raise RuntimeError(f"{key} pair resolves to one contract")
             opened = open_pair(client, account, long_row, short_row, server_ms)
             entry_events.extend({"account": key, **x} for x in opened)
+            # Replace the pre-entry mark at this same timestamp with the actual
+            # post-fee, post-fill NAV and exposures for a correct first point.
+            marks = {
+                int(p["instrument_id"]): next(
+                    x for x in tickers if x["symbol"] == p["symbol"]
+                )
+                for p in account.get("positions", [])
+            }
+            nav = portfolio_nav(account, marks)
+            long_notional = sum(
+                (decimal(p["quantity"], "quantity") * decimal(marks[int(p["instrument_id"])]["mark_price"], "mark")
+                 for p in account.get("positions", []) if p["side"] == "long"), ZERO
+            )
+            short_notional = sum(
+                (decimal(p["quantity"], "quantity") * decimal(marks[int(p["instrument_id"])]["mark_price"], "mark")
+                 for p in account.get("positions", []) if p["side"] == "short"), ZERO
+            )
+            append_equity_snapshot(account, server_ms, nav, long_notional, short_notional)
         state["last_decision_date"] = decision_date
         state["selection_history"].append({
             "timestamp_ms": server_ms,
@@ -366,6 +384,15 @@ def main() -> int:
         }
     ROOT.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
+    state["cycle_history"].append({
+        "timestamp_ms": server_ms,
+        "decision_date": decision_date,
+        "universe_count": len(instruments),
+        "ticker_count": len(tickers),
+        "ticker_coverage": str(coverage),
+        "entry_event_count": len(entry_events),
+        "settlement_event_count": len(settlement_events),
+    })
     save_state(state)
     REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
     REPORT_FILE.write_text(json.dumps(report, sort_keys=True, indent=2, default=str) + "\n",

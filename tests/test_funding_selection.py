@@ -41,3 +41,10 @@ def test_funding_transfer_signs():
     assert funding_cashflow("short",q,mark,D("0.001")) == D("1")
     assert funding_cashflow("long",q,mark,D("-0.001")) == D("1")
     assert funding_cashflow("short",q,mark,D("-0.001")) == D("-1")
+
+def test_account_direction_configuration_is_mirrored():
+    from scripts.funding_paper_cycle import ACCOUNTS
+    assert ACCOUNTS["direct"]["long"] == "highest_positive"
+    assert ACCOUNTS["direct"]["short"] == "most_negative"
+    assert ACCOUNTS["inverse"]["long"] == "most_negative"
+    assert ACCOUNTS["inverse"]["short"] == "highest_positive"

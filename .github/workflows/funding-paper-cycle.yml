@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/activations/funding-first-run-once"
       - ".github/activations/funding-first-run-retry"
+      - ".github/activations/funding-first-run-retry-2"
   schedule:
     - cron: "*/5 * * * *"
     - cron: "1 0 * * *"

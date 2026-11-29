@@ -23,12 +23,31 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1795955094921,
           "utc_date": "2026-11-29"
+        },
+        {
+          "daily_drawdown_pct": "-0.192012882000000",
+          "daily_peak_nav": "100",
+          "daily_return_pct": "-0.192012882000000",
+          "daily_starting_nav": "100",
+          "daily_starting_reference": "first_observation_of_utc_day",
+          "drawdown_window_reference": "first_observation_of_utc_day",
+          "drawdown_window_starting_nav": "100",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "2.001367683769021544490777654",
+          "long_notional_usdt": "99.636",
+          "nav": "99.807987118000000",
+          "roi_pct": "-0.192012882000000",
+          "short_notional_usdt": "100.11648",
+          "timestamp_ms": 1795955188168,
+          "utc_date": "2026-11-29"
         }
       ],
       "fees_paid": "0.039942882",
       "halted": false,
       "initial_capital": "100",
-      "nav": "99.930867118000000",
+      "nav": "99.807987118000000",
       "positions": [
         {
           "category": "crypto",
@@ -124,7 +143,7 @@
           },
           "instrument_id": 824,
           "last_funding_timestamp_ms": 1795955094921,
-          "last_mark_price": "0.03255",
+          "last_mark_price": "0.03259",
           "leverage": "2",
           "lowest_since_entry": "0.032559052734375",
           "quantity": "3072",
@@ -158,12 +177,31 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1795955094921,
           "utc_date": "2026-11-29"
+        },
+        {
+          "daily_drawdown_pct": "-0.0706766400",
+          "daily_peak_nav": "100",
+          "daily_return_pct": "-0.0706766400",
+          "daily_starting_nav": "100",
+          "daily_starting_reference": "first_observation_of_utc_day",
+          "drawdown_window_reference": "first_observation_of_utc_day",
+          "drawdown_window_starting_nav": "100",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "1.998937581918597312115333431",
+          "long_notional_usdt": "100.11648",
+          "nav": "99.92932336",
+          "roi_pct": "-0.0706766400",
+          "short_notional_usdt": "99.636",
+          "timestamp_ms": 1795955188168,
+          "utc_date": "2026-11-29"
         }
       ],
       "fees_paid": "0.03995664",
       "halted": false,
       "initial_capital": "100",
-      "nav": "99.80644336",
+      "nav": "99.92932336",
       "positions": [
         {
           "category": "crypto",
@@ -206,7 +244,7 @@
           },
           "instrument_id": 824,
           "last_funding_timestamp_ms": 1795955094921,
-          "last_mark_price": "0.03255",
+          "last_mark_price": "0.03259",
           "leverage": "2",
           "lowest_since_entry": "0.0326",
           "quantity": "3072",
@@ -271,66 +309,16 @@
       ]
     }
   },
-  "entry_events": [
-    {
-      "account": "direct",
-      "event": "OPEN",
-      "fee": "0.0199386",
-      "fill_price": "1.749",
-      "funding_rate_at_selection": "0.001049",
-      "quantity": "57",
-      "side": "long",
-      "symbol": "CSOPSKHYNIX2L_USDT"
-    },
-    {
-      "account": "direct",
-      "event": "OPEN",
-      "fee": "0.020004282",
-      "fill_price": "0.032559052734375",
-      "funding_rate_at_selection": "-0.009811",
-      "quantity": "3072",
-      "side": "short",
-      "symbol": "THE_USDT"
-    },
-    {
-      "account": "inverse",
-      "event": "OPEN",
-      "fee": "0.02002944",
-      "fill_price": "0.0326",
-      "funding_rate_at_selection": "-0.009811",
-      "quantity": "3072",
-      "side": "long",
-      "symbol": "THE_USDT"
-    },
-    {
-      "account": "inverse",
-      "event": "OPEN",
-      "fee": "0.0199272",
-      "fill_price": "1.748",
-      "funding_rate_at_selection": "0.001049",
-      "quantity": "57",
-      "side": "short",
-      "symbol": "CSOPSKHYNIX2L_USDT"
-    }
-  ],
+  "entry_events": [],
   "halted": {
     "direct": false,
     "inverse": false
   },
   "mode": "FIVE_MINUTE_PAPER_MONITOR",
-  "selection": {
-    "highest_positive": {
-      "rate": "0.001049",
-      "symbol": "CSOPSKHYNIX2L_USDT"
-    },
-    "most_negative": {
-      "rate": "-0.009811",
-      "symbol": "THE_USDT"
-    }
-  },
+  "selection": null,
   "settlement_events": [],
   "ticker_count": 1188,
   "ticker_coverage": 1.0,
-  "timestamp_ms": 1795955094921,
+  "timestamp_ms": 1795955188168,
   "universe_count": 1086
 }

@@ -14,3 +14,4 @@
 12. The two inverse-volatility target weights are normalized reciprocals of the two leg volatilities. Combined target gross notional is held at 2× shadow NAV before lot rounding, matching the baseline gross target.
 13. Inverse-volatility shadows are independent forward paper accounts. Their first equity point is their first successful shadow execution; they are not backtested or retroactively spliced into the baseline history.
 14. If volatility history is insufficient/invalid or simulated execution fails, the affected shadow remains flat for that decision. The baseline account is not blocked and no equal-notional fallback is substituted.
+\n15. Risk matching is a backward-looking paper-sizing rule, not a guarantee of future risk equality. The independent 25% drawdown stop remains active; leverage is not increased without 30 matched completed daily returns.

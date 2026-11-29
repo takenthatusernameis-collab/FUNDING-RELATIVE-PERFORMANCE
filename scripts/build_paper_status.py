@@ -86,7 +86,7 @@ def main() -> None:
         "",
         f"- Last daily decision date: {state.get('last_decision_date') or 'Not yet completed'}",
         f"- Latest completed cycle records: {len(state.get('cycle_history', []))}",
-        "- Inverse-volatility paths use the same instruments and directions as their baselines. Once 30 matched completed daily portfolio returns exist, gross exposure scales to match baseline realized portfolio volatility, capped at 5x NAV.",
+        "- Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.",
         "",
         "| Metric | " + " | ".join(headings) + " |",
         "|---|" + "---:|" * len(NAMES),
@@ -100,10 +100,10 @@ def main() -> None:
         "## Inverse-volatility leverage controls",
         "",
         *[
-            f"- {key}: {state.get('inverse_volatility_status', {}).get(key, {}).get('leverage_status', 'BASELINE_2X_NOT_YET_RISK_MATCHED')}; "
+            f"- {key}: {state.get('inverse_volatility_status', {}).get(key, {}).get('leverage_status', 'AWAITING_PAIRED_VOLATILITY_PROFILE')}; "
             f"gross leverage {state.get('inverse_volatility_status', {}).get(key, {}).get('gross_leverage', '2')}x; "
-            f"matched daily returns {state.get('inverse_volatility_status', {}).get(key, {}).get('matched_daily_returns', 0)}; "
-            f"risk sample {state.get('inverse_volatility_status', {}).get(key, {}).get('leverage_reason') or 'no fallback reason'}"
+            f"multiplier {state.get('inverse_volatility_status', {}).get(key, {}).get('leverage_multiplier', '1')}x; "
+            f"paired daily returns {state.get('inverse_volatility_status', {}).get(key, {}).get('volatility_observations', 0)}"
             for key in ("direct_inverse_volatility", "inverse_inverse_volatility")
         ],
         "",
@@ -126,19 +126,20 @@ def main() -> None:
             f"- Eligible instruments: {latest_selection['eligible_count']}",
         ])
         vol = latest_selection.get("inverse_volatility", {})
-        if direct_shadow_status.get("status") == "ACTIVE":
-            vol = {
-                "highest_positive_volatility": direct_shadow_status["long_volatility"],
-                "most_negative_volatility": direct_shadow_status["short_volatility"],
-                "lookback_days": direct_shadow_status.get("lookback_days", 30),
-                "status": "ACTIVE",
-            }
-        if vol.get("highest_positive_volatility") is not None:
+        direct_profile = vol.get("direct_profile", {})
+        inverse_profile = vol.get("inverse_profile", {})
+        if direct_profile:
             lines.extend([
-                f"- Highest-positive instrument 30-day realized volatility: "
-                f"{vol['highest_positive_volatility']}",
-                f"- Most-negative instrument 30-day realized volatility: "
-                f"{vol['most_negative_volatility']}",
+                f"- Direct-path inverse-vol weights: "
+                f"{Decimal(str(direct_profile.get('long_weight', '0.5'))) * 100:.2f}% long / "
+                f"{Decimal(str(direct_profile.get('short_weight', '0.5'))) * 100:.2f}% short; "
+                f"risk-matching multiplier {direct_profile.get('leverage_multiplier', '1')}x "
+                f"from {direct_profile.get('observations', 0)} paired daily returns.",
+                f"- Inverse-path inverse-vol weights: "
+                f"{Decimal(str(inverse_profile.get('long_weight', '0.5'))) * 100:.2f}% long / "
+                f"{Decimal(str(inverse_profile.get('short_weight', '0.5'))) * 100:.2f}% short; "
+                f"risk-matching multiplier {inverse_profile.get('leverage_multiplier', '1')}x "
+                f"from {inverse_profile.get('observations', 0)} paired daily returns.",
             ])
         else:
             lines.append(f"- Inverse-volatility estimate: {vol.get('status', 'unavailable')} "
@@ -169,9 +170,11 @@ def main() -> None:
         "",
         "## Method and limitations",
         "",
-        "- Volatility is the sample standard deviation of the last 30 completed UTC daily close-to-close returns.",
-        "- The current incomplete UTC daily candle is excluded; insufficient history or zero volatility fails closed for the shadow sizing path.",
-        "- Lower-volatility legs receive larger inverse-volatility weights. After 30 matched completed daily portfolio returns, gross leverage is scaled by baseline portfolio volatility divided by shadow portfolio volatility, bounded between 0.5x and 5x NAV (also respecting both contract leverage caps). Until then, shadows remain at baseline gross exposure (normally 2x NAV).",
+        "- Both legs use the same 30 synchronized completed UTC daily close-to-close return observations; the current incomplete UTC day is excluded.",
+        "- Long weight = short-leg volatility / (long-leg volatility + short-leg volatility); short weight = 1 - long weight.",
+        "- Equal-exposure pair returns = long return - short return. Inverse-vol pair returns = 2 × (long weight × long return - short weight × short return).",
+        "- The leverage multiplier = max(1, equal-exposure pair volatility / inverse-vol pair volatility). Total gross target = 2x baseline gross leverage × this multiplier, capped at 5x NAV and the selected contracts' leverage limits. It never de-levers below the baseline because the reference alternative only scales upward.",
+        "- Fewer than 30 paired returns falls back to 50/50 weights and the 2x baseline gross target; it does not use NAV-curve volatility or block the shadow path.",
         "- Each shadow has its own NAV, positions, fees, confirmed funding, risk state and equity curve. The baseline account remains unchanged. The 25% drawdown latch applies independently and is not relaxed by the leverage target.",
         "- Funding cashflows are booked only from confirmed settlement history with a stored mark at or before settlement. Current funding rates are selection signals, not realized income.",
         "- The alternatives begin from their first verified inverse-volatility paper execution; earlier baseline history is not fabricated or retroactively rewritten.",

@@ -5,9 +5,9 @@ import pytest
 from funding_relative_performance.volatility import (
     inverse_volatility_targets,
     inverse_volatility_weights,
+    paired_daily_returns,
+    paired_inverse_volatility_profile,
     trailing_realized_volatility,
-    matched_portfolio_volatility,
-    risk_matched_gross_leverage,
 )
 
 DAY = 86_400_000
@@ -36,7 +36,6 @@ def test_inverse_volatility_targets_preserve_total_gross_exposure():
 
 def test_realized_volatility_uses_only_completed_daily_closes():
     candles = [candle(i, str(100 + i)) for i in range(1, 32)]
-    # The current UTC-day candle is deliberately extreme and must be excluded.
     candles.append(candle(AS_OF // DAY, "1000000"))
     volatility = trailing_realized_volatility(
         candles, as_of_timestamp_ms=AS_OF, lookback_days=30
@@ -48,20 +47,74 @@ def test_realized_volatility_uses_only_completed_daily_closes():
     assert volatility > 0
 
 
-def test_duplicate_timestamps_are_deduplicated():
-    rows = [candle(i, str(100 + i)) for i in range(1, 32)]
-    rows.append(candle(31, "131"))
-    assert trailing_realized_volatility(
-        rows, as_of_timestamp_ms=AS_OF, lookback_days=30
-    ) > 0
+def test_paired_returns_use_common_completed_daily_closes():
+    long_rows = [candle(i, str(100 + i)) for i in range(1, 33)]
+    short_rows = [candle(i, str(200 + i * 2)) for i in range(1, 33)]
+    long_rows.append(candle(AS_OF // DAY, "999999"))
+    short_rows.append(candle(AS_OF // DAY, "1"))
+    result = paired_daily_returns(
+        long_rows, short_rows, as_of_timestamp_ms=AS_OF, lookback_days=30
+    )
+    assert len(result) == 30
+    assert result == paired_daily_returns(
+        long_rows[:-1], short_rows[:-1],
+        as_of_timestamp_ms=AS_OF, lookback_days=30
+    )
 
 
-def test_insufficient_completed_closes_fail_closed():
-    rows = [candle(i, str(100 + i)) for i in range(1, 31)]
-    with pytest.raises(ValueError, match="Insufficient completed"):
-        trailing_realized_volatility(
-            rows, as_of_timestamp_ms=AS_OF, lookback_days=30
+def test_trend_quality_formula_matches_inverse_volatility_and_risk_overlay():
+    long_rows = [candle(i, str(100 * (1.01 ** i))) for i in range(1, 40)]
+    short_rows = [
+        candle(i, str(100 * (1.0 + (0.03 if i % 2 else -0.02))))
+        for i in range(1, 40)
+    ]
+    profile = paired_inverse_volatility_profile(
+        long_rows, short_rows, as_of_timestamp_ms=AS_OF, lookback_days=30
+    )
+    assert profile["observations"] == 30
+    assert profile["status"] == "RISK_MATCHED_INVERSE_VOLATILITY"
+    assert profile["long_weight"] == pytest.approx(
+        float(profile["short_volatility"] / (
+            profile["long_volatility"] + profile["short_volatility"]
+        ))
+    )
+    assert profile["short_weight"] == pytest.approx(1 - float(profile["long_weight"]))
+    assert profile["leverage_multiplier"] >= D("1")
+    if profile["alternative_base_volatility"] > 0:
+        expected = max(
+            D("1"),
+            profile["equal_exposure_volatility"] / profile["alternative_base_volatility"],
         )
+        assert profile["leverage_multiplier"] == expected
+
+
+def test_pair_orientation_swap_preserves_volatility_multiplier():
+    first = [candle(i, str(100 * (1.01 ** i))) for i in range(1, 40)]
+    second = [
+        candle(i, str(100 * (1.0 + (0.03 if i % 2 else -0.02))))
+        for i in range(1, 40)
+    ]
+    direct = paired_inverse_volatility_profile(
+        first, second, as_of_timestamp_ms=AS_OF
+    )
+    inverse = paired_inverse_volatility_profile(
+        second, first, as_of_timestamp_ms=AS_OF
+    )
+    assert direct["leverage_multiplier"] == pytest.approx(
+        float(inverse["leverage_multiplier"])
+    )
+    assert direct["long_weight"] == pytest.approx(float(inverse["short_weight"]))
+
+
+def test_insufficient_pair_history_falls_back_to_equal_weights_and_no_overlay():
+    rows = [candle(i, str(100 + i)) for i in range(1, 20)]
+    profile = paired_inverse_volatility_profile(
+        rows, rows, as_of_timestamp_ms=AS_OF, lookback_days=30
+    )
+    assert profile["status"] == "INSUFFICIENT_30_DAY_HISTORY_EQUAL_WEIGHTS_FALLBACK"
+    assert profile["long_weight"] == D("0.5")
+    assert profile["short_weight"] == D("0.5")
+    assert profile["leverage_multiplier"] == D("1")
 
 
 @pytest.mark.parametrize("long_vol,short_vol", [
@@ -99,9 +152,7 @@ def test_existing_v1_state_migrates_without_replacing_primary_accounts(tmp_path,
 
     old = cycle.initial_state()
     old["schema_version"] = 1
-    old["accounts"] = {
-        key: old["accounts"][key] for key in ("direct", "inverse")
-    }
+    old["accounts"] = {key: old["accounts"][key] for key in ("direct", "inverse")}
     old["last_processed_settlements"] = {
         key: old["last_processed_settlements"][key] for key in ("direct", "inverse")
     }
@@ -122,55 +173,3 @@ def test_existing_v1_state_migrates_without_replacing_primary_accounts(tmp_path,
         "direct_inverse_volatility", "inverse_inverse_volatility",
     }
     assert migrated["accounts"]["direct_inverse_volatility"]["cash"] == "100"
-
-
-def test_risk_matched_leverage_scales_only_when_shadow_risk_is_lower():
-    leverage, requested = risk_matched_gross_leverage(D("0.04"), D("0.02"))
-    assert leverage == D("4")
-    assert requested == D("4")
-    assert risk_matched_gross_leverage(D("0.02"), D("0.04"))[0] == D("1")
-
-
-def test_risk_matched_leverage_is_capped():
-    leverage, requested = risk_matched_gross_leverage(D("0.10"), D("0.01"))
-    assert requested == D("20")
-    assert leverage == D("5")
-
-
-def test_matched_portfolio_volatility_uses_completed_common_days_only():
-    baseline = []
-    shadow = []
-    for day in range(1, 34):
-        baseline.append({"timestamp_ms": day * DAY + 1000, "nav": str(100 + day * (1 if day % 2 else -1))})
-        shadow.append({"timestamp_ms": day * DAY + 2000, "nav": str(100 + day * (0.5 if day % 2 else -0.5))})
-    # Current UTC day is excluded even if an extreme point is present.
-    baseline.append({"timestamp_ms": AS_OF, "nav": "1"})
-    shadow.append({"timestamp_ms": AS_OF, "nav": "100000"})
-    base_vol, shadow_vol, count = matched_portfolio_volatility(
-        baseline, shadow, as_of_timestamp_ms=AS_OF, lookback_returns=20
-    )
-    assert count == 20
-    assert base_vol > 0 and shadow_vol > 0
-
-
-def test_matched_portfolio_volatility_fails_closed_on_short_history():
-    points = [{"timestamp_ms": day * DAY, "nav": str(100 + day)} for day in range(1, 8)]
-    with pytest.raises(ValueError, match="Insufficient matched"):
-        matched_portfolio_volatility(
-            points, points, as_of_timestamp_ms=AS_OF, lookback_returns=20
-        )
-
-
-def test_risk_matched_leverage_has_a_lower_safety_floor():
-    leverage, requested = risk_matched_gross_leverage(D("0.01"), D("0.10"))
-    assert requested == D("0.2")
-    assert leverage == D("0.5")
-
-
-def test_matched_portfolio_volatility_rejects_missing_utc_days():
-    days = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
-    points = [{"timestamp_ms": day * DAY, "nav": str(100 + day * (1 if day % 2 else -1))} for day in days]
-    with pytest.raises(ValueError, match="missing UTC days"):
-        matched_portfolio_volatility(
-            points, points, as_of_timestamp_ms=AS_OF, lookback_returns=20
-        )

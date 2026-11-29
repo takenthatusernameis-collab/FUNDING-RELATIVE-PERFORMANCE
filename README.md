@@ -1,4 +1,4 @@
-# Funding Relative Performance — dual paper equity paths
+# Funding Relative Performance — four paper equity paths
 
 Independent MEXC Futures public-data research and forward paper simulation. The repository compares two strictly opposite funding-direction hypotheses, each with a baseline equal-notional portfolio and an independent inverse-volatility shadow portfolio.
 

@@ -30,6 +30,8 @@ ZERO = D("0")
 INITIAL_CAPITAL = D("100")
 LEVERAGE = D("2")
 DRAWDOWN_LIMIT = D("0.25")
+MIN_GROSS_LEVERAGE = D("0.5")
+MAX_GROSS_LEVERAGE = D("5")
 MAX_MARK_AGE_MS = 300_000
 ROOT = Path(os.environ.get("PAPER_STATE_DIR", "state"))
 DATA = Path(os.environ.get("MARKET_DATA_DIR", "market-data"))
@@ -375,8 +377,8 @@ def open_pair_inverse_volatility(
         decimal(short_row["instrument"].get("max_leverage", gross_leverage), "short max leverage"),
         gross_leverage,
     )
-    if instrument_leverage < LEVERAGE:
-        raise ValueError("Selected contract leverage cap is below the baseline leverage")
+    if instrument_leverage < MIN_GROSS_LEVERAGE:
+        raise ValueError("Selected contract leverage cap is below the minimum shadow leverage")
     proposals = []
     for row, side, target, vol, weight in (
         (long_row, "long", long_notional, long_volatility, long_weight),
@@ -590,8 +592,8 @@ def main() -> int:
                 shadow_vol = None
                 matched_days = 0
                 requested_gross_leverage = LEVERAGE
-                gross_leverage = LEVERAGE
-                leverage_status = "BASELINE_2X_INSUFFICIENT_MATCHED_HISTORY"
+                gross_leverage = min(LEVERAGE, max_contract_leverage)
+                leverage_status = "BASELINE_GROSS_INSUFFICIENT_MATCHED_HISTORY"
                 leverage_reason = None
                 max_contract_leverage = min(
                     decimal(long_row["instrument"].get("max_leverage", "5"), "long max leverage"),
@@ -607,12 +609,14 @@ def main() -> int:
                     gross_leverage, requested_gross_leverage = risk_matched_gross_leverage(
                         baseline_vol, shadow_vol,
                         base_gross_leverage=LEVERAGE,
-                        max_gross_leverage=min(D("5"), max_contract_leverage),
+                        min_gross_leverage=MIN_GROSS_LEVERAGE,
+                        max_gross_leverage=min(MAX_GROSS_LEVERAGE, max_contract_leverage),
                     )
                     leverage_status = "RISK_MATCHED"
                 except (ValueError, ArithmeticError) as risk_exc:
                     # Missing/invalid matched history must not flatten or skip
-                    # the shadow path. Keep its known baseline 2x gross exposure.
+                    # the shadow path. Keep its baseline gross exposure,
+                    # capped by the selected contracts' leverage limits.
                     leverage_reason = f"{type(risk_exc).__name__}: {str(risk_exc)[:200]}"
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,

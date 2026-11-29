@@ -110,7 +110,7 @@ def load_state() -> dict[str, Any]:
     expected_all = set(ALL_ACCOUNT_CONFIGS)
     if value.get("schema_version") not in {1, 2}:
         raise RuntimeError("Unsupported paper state schema; refusing reset")
-    existing = set(value.get("accounts", {}))
+    existing = frozenset(value.get("accounts", {}))
     if existing not in {frozenset(expected_primary), frozenset(expected_all)}:
         raise RuntimeError("State account identity mismatch; refusing reset")
     # Non-destructive v1 -> v2 migration. Existing primary positions, cash,
@@ -304,14 +304,14 @@ def estimate_pair_volatility(
 ) -> dict[str, Decimal]:
     cache: dict[int, Decimal] = {}
     result: dict[str, Decimal] = {}
-    for side, row in (("long", long_row), ("short", short_row)):
+    for row in (long_row, short_row):
         instrument_id = int(row["instrument"]["instrument_id"])
         if instrument_id not in cache:
             cache[instrument_id] = estimate_realized_volatility(
                 client, row["instrument"],
                 as_of_timestamp_ms=as_of_timestamp_ms,
             )
-        result[side] = cache[instrument_id]
+        result[str(row["instrument"]["symbol"])] = cache[instrument_id]
     return result
 
 
@@ -574,7 +574,8 @@ def main() -> int:
             short_row = selection[cfg["short"]]
             opened = open_pair_inverse_volatility(
                 client, account, long_row, short_row,
-                pair_volatility["long"], pair_volatility["short"], server_ms,
+                pair_volatility[str(long_row["instrument"]["symbol"])],
+                pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
             )
             entry_events.extend({"account": key, **x} for x in opened)
             append_current_snapshot(account, tickers, server_ms)
@@ -597,8 +598,12 @@ def main() -> int:
             "inverse_volatility": (
                 {
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                    "long_volatility": str(pair_volatility["long"]),
-                    "short_volatility": str(pair_volatility["short"]),
+                    "highest_positive_volatility": str(
+                        pair_volatility[str(selection["highest_positive"]["instrument"]["symbol"])]
+                    ),
+                    "most_negative_volatility": str(
+                        pair_volatility[str(selection["most_negative"]["instrument"]["symbol"])]
+                    ),
                 }
                 if pair_volatility is not None else {
                     "status": "UNAVAILABLE",
@@ -615,7 +620,14 @@ def main() -> int:
         for key, cfg in SHADOW_ACCOUNTS.items():
             account = state["accounts"][key]
             base_account = state["accounts"][cfg["baseline"]]
-            if state["halted"][key] or account.get("positions") or not base_account.get("positions"):
+            current_shadow_status = state["inverse_volatility_status"].get(key, {}).get("status")
+            if (
+                state["halted"][key]
+                or account.get("positions")
+                or not base_account.get("positions")
+                or current_shadow_status not in {"NOT_INITIALIZED", "WAITING_FOR_CURRENT_MARKS",
+                                                  "WAITING_FOR_VALID_VOLATILITY_OR_EXECUTION"}
+            ):
                 continue
             base_long = next((p for p in base_account["positions"] if p["side"] == "long"), None)
             base_short = next((p for p in base_account["positions"] if p["side"] == "short"), None)
@@ -643,7 +655,8 @@ def main() -> int:
                 )
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,
-                    pair_volatility["long"], pair_volatility["short"], server_ms,
+                    pair_volatility[str(long_row["instrument"]["symbol"])],
+                    pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
                 )
                 entry_events.extend({"account": key, **x} for x in opened)
                 append_current_snapshot(account, tickers, server_ms)
@@ -651,8 +664,8 @@ def main() -> int:
                     "status": "ACTIVE",
                     "timestamp_ms": server_ms,
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                    "long_volatility": str(pair_volatility["long"]),
-                    "short_volatility": str(pair_volatility["short"]),
+                    "long_volatility": str(pair_volatility[str(long_row["instrument"]["symbol"])]),
+                    "short_volatility": str(pair_volatility[str(short_row["instrument"]["symbol"])]),
                     "bootstrap_from_baseline": cfg["baseline"],
                 }
             except Exception as exc:

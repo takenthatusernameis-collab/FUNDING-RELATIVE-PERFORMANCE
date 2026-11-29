@@ -128,7 +128,7 @@ def test_risk_matched_leverage_scales_only_when_shadow_risk_is_lower():
     leverage, requested = risk_matched_gross_leverage(D("0.04"), D("0.02"))
     assert leverage == D("4")
     assert requested == D("4")
-    assert risk_matched_gross_leverage(D("0.02"), D("0.04"))[0] == D("2")
+    assert risk_matched_gross_leverage(D("0.02"), D("0.04"))[0] == D("1")
 
 
 def test_risk_matched_leverage_is_capped():
@@ -159,3 +159,9 @@ def test_matched_portfolio_volatility_fails_closed_on_short_history():
         matched_portfolio_volatility(
             points, points, as_of_timestamp_ms=AS_OF, lookback_returns=20
         )
+
+
+def test_risk_matched_leverage_has_a_lower_safety_floor():
+    leverage, requested = risk_matched_gross_leverage(D("0.01"), D("0.10"))
+    assert requested == D("0.2")
+    assert leverage == D("0.5")

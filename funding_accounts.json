@@ -1,0 +1,62 @@
+{
+  "accounts": {
+    "direct": {
+      "account_id": "mexc-funding-direct-100usdt-v1",
+      "cash": "100",
+      "closed_trade_net_pnls": [],
+      "confirmed_funding": "0",
+      "currency": "USDT",
+      "daily_equity": [],
+      "daily_risk": {},
+      "equity_curve": [],
+      "fees_paid": "0",
+      "initial_capital": "100",
+      "last_processed_daily_bar_ms": null,
+      "last_snapshot_ms": null,
+      "partial_realized_net_pnls": [],
+      "positions": [],
+      "realized_gross_pnl": "0",
+      "schema_version": 1,
+      "status": "INITIALIZED_PAPER_ONLY",
+      "strategy_id": "long-max-positive-short-max-negative-v1",
+      "unresolved_funding_count": 0
+    },
+    "inverse": {
+      "account_id": "mexc-funding-inverse-100usdt-v1",
+      "cash": "100",
+      "closed_trade_net_pnls": [],
+      "confirmed_funding": "0",
+      "currency": "USDT",
+      "daily_equity": [],
+      "daily_risk": {},
+      "equity_curve": [],
+      "fees_paid": "0",
+      "initial_capital": "100",
+      "last_processed_daily_bar_ms": null,
+      "last_snapshot_ms": null,
+      "partial_realized_net_pnls": [],
+      "positions": [],
+      "realized_gross_pnl": "0",
+      "schema_version": 1,
+      "status": "INITIALIZED_PAPER_ONLY",
+      "strategy_id": "long-most-negative-short-highest-positive-v1",
+      "unresolved_funding_count": 0
+    }
+  },
+  "cycle_history": [],
+  "funding_ledger": {
+    "direct": [],
+    "inverse": []
+  },
+  "halted": {
+    "direct": false,
+    "inverse": false
+  },
+  "last_decision_date": null,
+  "last_processed_settlements": {
+    "direct": {},
+    "inverse": {}
+  },
+  "schema_version": 1,
+  "selection_history": []
+}

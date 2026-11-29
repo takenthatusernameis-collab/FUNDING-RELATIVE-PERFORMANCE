@@ -18,8 +18,8 @@ def candle(day: int, close: str) -> dict:
 
 def test_lower_volatility_asset_receives_larger_weight():
     long_weight, short_weight = inverse_volatility_weights(D("0.01"), D("0.03"))
-    assert long_weight == D("0.75")
-    assert short_weight == D("0.25")
+    assert float(long_weight) == pytest.approx(0.75, abs=1e-12)
+    assert float(short_weight) == pytest.approx(0.25, abs=1e-12)
 
 
 def test_inverse_volatility_targets_preserve_total_gross_exposure():

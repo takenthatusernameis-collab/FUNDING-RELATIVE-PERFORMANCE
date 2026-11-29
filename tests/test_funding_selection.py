@@ -10,7 +10,8 @@ def instrument(i, symbol):
             "taker_fee_rate": "0.001", "max_leverage": 20}
 
 def ticker(symbol, rate):
-    stamp = 1_800_000_000_000
+    import time
+    stamp = int(time.time() * 1000)
     return {"symbol": symbol, "funding_rate": str(rate), "mark_price": "10",
             "timestamp_ms": stamp, "next_funding_timestamp_ms": stamp + 28_800_000}
 

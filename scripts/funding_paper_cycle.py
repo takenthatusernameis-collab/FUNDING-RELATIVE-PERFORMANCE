@@ -252,7 +252,12 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
                     events.append({"account": account_key, "event": "FUNDING", **event})
         append_equity_snapshot(account, server_ms, nav, long_notional, short_notional)
         risk = account.get("daily_risk", {})
-        if risk.get("stop_triggered"):
+        if risk.get("stop_triggered") and not state["halted"][account_key]:
+            # Flatten both legs on the first confirmed risk latch; failures abort
+            # the cycle so the account remains halted and the flatten can retry.
+            close_events = close_account(client, account, server_ms)
+            events.extend({"account": account_key, "event": "RISK_FLATTEN", **x}
+                          for x in close_events)
             state["halted"][account_key] = True
     return events
 

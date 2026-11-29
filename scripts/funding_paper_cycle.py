@@ -116,7 +116,6 @@ def select_extremes(instruments: list[dict[str, Any]], tickers: list[dict[str, A
             candidates.append({
                 "instrument": instrument, "ticker": ticker, "rate": rate,
                 "mark": mark, "timestamp_ms": stamp,
-                "next_funding_timestamp_ms": int(next_funding),
             })
         except Exception as exc:
             excluded.append(f'{instrument["symbol"]}:INVALID_TICKER:{type(exc).__name__}')

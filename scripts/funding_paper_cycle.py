@@ -591,14 +591,14 @@ def main() -> int:
                 baseline_vol = None
                 shadow_vol = None
                 matched_days = 0
-                requested_gross_leverage = LEVERAGE
-                gross_leverage = min(LEVERAGE, max_contract_leverage)
-                leverage_status = "BASELINE_GROSS_INSUFFICIENT_MATCHED_HISTORY"
-                leverage_reason = None
                 max_contract_leverage = min(
                     decimal(long_row["instrument"].get("max_leverage", "5"), "long max leverage"),
                     decimal(short_row["instrument"].get("max_leverage", "5"), "short max leverage"),
                 )
+                requested_gross_leverage = LEVERAGE
+                gross_leverage = min(LEVERAGE, max_contract_leverage)
+                leverage_status = "BASELINE_GROSS_INSUFFICIENT_MATCHED_HISTORY"
+                leverage_reason = None
                 try:
                     baseline_vol, shadow_vol, matched_days = matched_portfolio_volatility(
                         base_account.get("equity_curve", []),

@@ -6,7 +6,13 @@
 - [x] Implement full eligible-universe funding ranking with strict positive/negative sign requirements, deterministic ties and distinct instruments.
 - [x] Implement five-minute snapshots, daily selection watermark, settlement history processing and fail-closed data gates.
 - [x] Add unit tests for funding ranking, negative extreme semantics, ties, missing signs and funding cashflow.
-- [x] Add inverse-volatility shadow accounts for both baseline directions with causal 30-day realized volatility and unchanged gross exposure.\n- [x] Add independent funding settlement, fee, position, risk and equity histories for both shadows.\n- [x] Add inverse-volatility sizing, UTC candle exclusion and v1-to-v2 state migration tests.\n- [x] Publish four equity curves and four-account comparison status.\n- [ ] Verify hosted CI, shadow daily-candle retrieval, actual shadow fills, funding settlements and restart recovery.
+- [x] Add independent inverse-volatility shadow accounts for both baseline directions.
+- [x] Port the Trend-Quality alternative path's paired-return inverse-volatility weights and upward-only volatility-matching leverage multiplier.
+- [x] Use 30 synchronized completed daily returns, with 50/50 weights and baseline gross exposure when history is insufficient.
+- [x] Add independent funding settlement, fee, position, risk and equity histories for both shadows.
+- [x] Publish four equity curves and a four-account comparison status with the sizing and leverage diagnostics.
+- [x] Verify hosted CI for the paired-return formula and Decimal assertions.
+- [ ] Verify hosted daily-candle retrieval, actual shadow fills, funding settlements and restart recovery.
 - [ ] Complete stress test of state-branch push races and emergency flattening.
 
 Code presence is not evidence of live API reachability or successful simulated fills. Forward-paper performance remains unproven until hosted runs publish verified evidence.

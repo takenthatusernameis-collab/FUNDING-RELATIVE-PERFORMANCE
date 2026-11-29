@@ -6,6 +6,7 @@ on:
       - ".github/activations/funding-first-run-once"
       - ".github/activations/funding-first-run-retry"
       - ".github/activations/funding-first-run-retry-2"
+      - ".github/activations/funding-first-run-retry-3"
   schedule:
     - cron: "*/5 * * * *"
     - cron: "1 0 * * *"

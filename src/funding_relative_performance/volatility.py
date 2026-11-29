@@ -162,12 +162,13 @@ def risk_matched_gross_leverage(
     shadow_volatility: Decimal,
     *,
     base_gross_leverage: Decimal = TWO,
+    min_gross_leverage: Decimal = Decimal("0.5"),
     max_gross_leverage: Decimal = Decimal("5"),
 ) -> tuple[Decimal, Decimal]:
     """Scale shadow gross exposure to match baseline realized portfolio risk.
 
-    Never de-levers below the existing baseline gross exposure; upside is capped
-    at 5x NAV gross and invalid inputs fail closed.
+    Exposure may move both up and down to match baseline risk, within a
+    0.5x–5x NAV gross band. Invalid inputs fail closed.
     """
     for value, name in (
         (baseline_volatility, "baseline volatility"),

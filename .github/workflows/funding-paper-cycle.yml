@@ -9,6 +9,7 @@ on:
       - ".github/activations/funding-first-run-retry-3"
       - ".github/activations/funding-first-run-retry-4"
       - ".github/activations/funding-first-run-retry-5"
+      - ".github/activations/inverse-volatility-shadow-bootstrap"
   schedule:
     - cron: "*/5 * * * *"
     - cron: "1 0 * * *"

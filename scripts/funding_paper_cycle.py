@@ -21,8 +21,7 @@ from funding_relative_performance.mexc_paper import (
 )
 from funding_relative_performance.volatility import (
     DAY_MS, DEFAULT_LOOKBACK_DAYS, inverse_volatility_targets,
-    matched_portfolio_volatility, risk_matched_gross_leverage,
-    trailing_realized_volatility,
+    paired_inverse_volatility_profile,
 )
 
 D = Decimal
@@ -275,47 +274,41 @@ def open_pair(client: MEXCPublicClient, account: dict[str, Any],
     return events
 
 
-def estimate_realized_volatility(
+def estimate_pair_risk_profiles(
     client: MEXCPublicClient,
-    instrument: dict[str, Any],
+    first_row: dict[str, Any],
+    second_row: dict[str, Any],
     *,
     as_of_timestamp_ms: int,
-    lookback_days: int = DEFAULT_LOOKBACK_DAYS,
-) -> Decimal:
-    """Estimate trailing sample volatility from completed UTC daily closes."""
-    day_boundary = (as_of_timestamp_ms // DAY_MS) * DAY_MS
-    start_ms = day_boundary - (lookback_days + 10) * DAY_MS
-    candles = client.candles(
-        str(instrument["symbol"]),
-        start_timestamp_ms=start_ms,
-        end_timestamp_ms=day_boundary,
-        interval="Day1",
-    )
-    return trailing_realized_volatility(
-        candles,
-        as_of_timestamp_ms=as_of_timestamp_ms,
-        lookback_days=lookback_days,
-    )
-
-
-def estimate_pair_volatility(
-    client: MEXCPublicClient,
-    long_row: dict[str, Any],
-    short_row: dict[str, Any],
-    *,
-    as_of_timestamp_ms: int,
-) -> dict[str, Decimal]:
-    cache: dict[int, Decimal] = {}
-    result: dict[str, Decimal] = {}
-    for row in (long_row, short_row):
-        instrument_id = int(row["instrument"]["instrument_id"])
-        if instrument_id not in cache:
-            cache[instrument_id] = estimate_realized_volatility(
-                client, row["instrument"],
-                as_of_timestamp_ms=as_of_timestamp_ms,
+) -> dict[str, dict[str, Decimal | int | str]]:
+    """Build both strategy orientations from the same synchronized daily candles."""
+    boundary = (as_of_timestamp_ms // DAY_MS) * DAY_MS
+    start_ms = boundary - (DEFAULT_LOOKBACK_DAYS + 10) * DAY_MS
+    candles_by_id: dict[int, list[dict[str, Any]]] = {}
+    for row in (first_row, second_row):
+        instrument = row["instrument"]
+        instrument_id = int(instrument["instrument_id"])
+        if instrument_id not in candles_by_id:
+            candles_by_id[instrument_id] = client.candles(
+                str(instrument["symbol"]),
+                start_timestamp_ms=start_ms,
+                end_timestamp_ms=boundary,
+                interval="Day1",
             )
-        result[str(row["instrument"]["symbol"])] = cache[instrument_id]
-    return result
+    first_id = int(first_row["instrument"]["instrument_id"])
+    second_id = int(second_row["instrument"]["instrument_id"])
+    return {
+        "direct": paired_inverse_volatility_profile(
+            candles_by_id[first_id], candles_by_id[second_id],
+            as_of_timestamp_ms=as_of_timestamp_ms,
+            lookback_days=DEFAULT_LOOKBACK_DAYS,
+        ),
+        "inverse": paired_inverse_volatility_profile(
+            candles_by_id[second_id], candles_by_id[first_id],
+            as_of_timestamp_ms=as_of_timestamp_ms,
+            lookback_days=DEFAULT_LOOKBACK_DAYS,
+        ),
+    }
 
 
 def append_current_snapshot(
@@ -542,10 +535,10 @@ def main() -> int:
             "highest_positive": selection["highest_positive"],
             "most_negative": selection["most_negative"],
         }
-        pair_volatility = None
+        pair_profiles = None
         volatility_error = None
         try:
-            pair_volatility = estimate_pair_volatility(
+            pair_profiles = estimate_pair_risk_profiles(
                 client,
                 selected_rows["highest_positive"],
                 selected_rows["most_negative"],
@@ -575,9 +568,9 @@ def main() -> int:
                 continue
             close_events = close_account(client, account, server_ms)
             entry_events.extend({"account": key, **x} for x in close_events)
-            if pair_volatility is None:
+            if pair_profiles is None:
                 state["inverse_volatility_status"][key] = {
-                    "status": "SKIPPED_INSUFFICIENT_OR_INVALID_VOLATILITY",
+                    "status": "SKIPPED_INVALID_PAIRED_VOLATILITY_HISTORY",
                     "timestamp_ms": server_ms,
                     "reason": volatility_error,
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
@@ -587,41 +580,27 @@ def main() -> int:
             long_row = selection[cfg["long"]]
             short_row = selection[cfg["short"]]
             try:
-                base_account = state["accounts"][cfg["baseline"]]
-                baseline_vol = None
-                shadow_vol = None
-                matched_days = 0
+                profile = pair_profiles[cfg["baseline"]]
                 max_contract_leverage = min(
                     decimal(long_row["instrument"].get("max_leverage", "5"), "long max leverage"),
                     decimal(short_row["instrument"].get("max_leverage", "5"), "short max leverage"),
                 )
-                requested_gross_leverage = LEVERAGE
-                gross_leverage = min(LEVERAGE, max_contract_leverage)
-                leverage_status = "BASELINE_GROSS_INSUFFICIENT_MATCHED_HISTORY"
-                leverage_reason = None
-                try:
-                    baseline_vol, shadow_vol, matched_days = matched_portfolio_volatility(
-                        base_account.get("equity_curve", []),
-                        account.get("equity_curve", []),
-                        as_of_timestamp_ms=server_ms,
-                        lookback_returns=30,
-                    )
-                    gross_leverage, requested_gross_leverage = risk_matched_gross_leverage(
-                        baseline_vol, shadow_vol,
-                        base_gross_leverage=LEVERAGE,
-                        min_gross_leverage=MIN_GROSS_LEVERAGE,
-                        max_gross_leverage=min(MAX_GROSS_LEVERAGE, max_contract_leverage),
-                    )
-                    leverage_status = "RISK_MATCHED"
-                except (ValueError, ArithmeticError) as risk_exc:
-                    # Missing/invalid matched history must not flatten or skip
-                    # the shadow path. Keep its baseline gross exposure,
-                    # capped by the selected contracts' leverage limits.
-                    leverage_reason = f"{type(risk_exc).__name__}: {str(risk_exc)[:200]}"
+                requested_gross_leverage = LEVERAGE * decimal(
+                    profile["leverage_multiplier"], "volatility-matching multiplier"
+                )
+                # Match the equal-exposure pair's estimated volatility. The
+                # reference implementation only scales upward; venue and
+                # configured gross caps still constrain the paper notional.
+                gross_leverage = min(
+                    requested_gross_leverage,
+                    MAX_GROSS_LEVERAGE,
+                    max_contract_leverage,
+                )
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,
-                    pair_volatility[str(long_row["instrument"]["symbol"])],
-                    pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
+                    decimal(profile["long_volatility"], "long pair volatility"),
+                    decimal(profile["short_volatility"], "short pair volatility"),
+                    server_ms,
                     gross_leverage=gross_leverage,
                 )
                 entry_events.extend({"account": key, **x} for x in opened)
@@ -630,13 +609,16 @@ def main() -> int:
                     "status": "ACTIVE",
                     "timestamp_ms": server_ms,
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                    "long_volatility": str(pair_volatility[str(long_row["instrument"]["symbol"])]),
-                    "short_volatility": str(pair_volatility[str(short_row["instrument"]["symbol"])]),
-                    "leverage_status": leverage_status,
-                    "leverage_reason": leverage_reason,
-                    "baseline_portfolio_volatility": None if baseline_vol is None else str(baseline_vol),
-                    "shadow_portfolio_volatility": None if shadow_vol is None else str(shadow_vol),
-                    "matched_daily_returns": matched_days,
+                    "long_volatility": str(profile["long_volatility"]),
+                    "short_volatility": str(profile["short_volatility"]),
+                    "long_weight": str(profile["long_weight"]),
+                    "short_weight": str(profile["short_weight"]),
+                    "equal_exposure_pair_volatility": str(profile["equal_exposure_volatility"]),
+                    "inverse_volatility_pair_volatility": str(profile["alternative_base_volatility"]),
+                    "estimated_volatility_reduction": str(profile["estimated_volatility_reduction"]),
+                    "volatility_observations": int(profile["observations"]),
+                    "leverage_multiplier": str(profile["leverage_multiplier"]),
+                    "leverage_status": str(profile["status"]),
                     "requested_gross_leverage": str(requested_gross_leverage),
                     "gross_leverage": str(gross_leverage),
                 }
@@ -660,14 +642,14 @@ def main() -> int:
             "inverse_volatility": (
                 {
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                    "highest_positive_volatility": str(
-                        pair_volatility[str(selection["highest_positive"]["instrument"]["symbol"])]
-                    ),
-                    "most_negative_volatility": str(
-                        pair_volatility[str(selection["most_negative"]["instrument"]["symbol"])]
-                    ),
+                    "direct_profile": {
+                        name: str(value) for name, value in pair_profiles["direct"].items()
+                    },
+                    "inverse_profile": {
+                        name: str(value) for name, value in pair_profiles["inverse"].items()
+                    },
                 }
-                if pair_volatility is not None else {
+                if pair_profiles is not None else {
                     "status": "UNAVAILABLE",
                     "reason": volatility_error,
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
@@ -712,17 +694,36 @@ def main() -> int:
                 "mark": decimal(short_ticker["mark_price"], "short mark"), "rate": ZERO,
             }
             try:
-                pair_volatility = estimate_pair_volatility(
-                    client, long_row, short_row, as_of_timestamp_ms=server_ms
+                profile = paired_inverse_volatility_profile(
+                    client.candles(
+                        str(long_row["instrument"]["symbol"]),
+                        start_timestamp_ms=(server_ms // DAY_MS) * DAY_MS - (DEFAULT_LOOKBACK_DAYS + 10) * DAY_MS,
+                        end_timestamp_ms=(server_ms // DAY_MS) * DAY_MS,
+                        interval="Day1",
+                    ),
+                    client.candles(
+                        str(short_row["instrument"]["symbol"]),
+                        start_timestamp_ms=(server_ms // DAY_MS) * DAY_MS - (DEFAULT_LOOKBACK_DAYS + 10) * DAY_MS,
+                        end_timestamp_ms=(server_ms // DAY_MS) * DAY_MS,
+                        interval="Day1",
+                    ),
+                    as_of_timestamp_ms=server_ms,
+                    lookback_days=DEFAULT_LOOKBACK_DAYS,
                 )
-                # No matched shadow/baseline history exists at bootstrap.
-                # Preserve the baseline 2x gross exposure until enough paired
-                # completed daily returns exist to estimate the risk ratio.
+                requested_gross_leverage = LEVERAGE * decimal(
+                    profile["leverage_multiplier"], "bootstrap volatility-matching multiplier"
+                )
+                max_contract_leverage = min(
+                    decimal(long_row["instrument"].get("max_leverage", "5"), "long max leverage"),
+                    decimal(short_row["instrument"].get("max_leverage", "5"), "short max leverage"),
+                )
+                gross_leverage = min(requested_gross_leverage, MAX_GROSS_LEVERAGE, max_contract_leverage)
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,
-                    pair_volatility[str(long_row["instrument"]["symbol"])],
-                    pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
-                    gross_leverage=LEVERAGE,
+                    decimal(profile["long_volatility"], "long pair volatility"),
+                    decimal(profile["short_volatility"], "short pair volatility"),
+                    server_ms,
+                    gross_leverage=gross_leverage,
                 )
                 entry_events.extend({"account": key, **x} for x in opened)
                 append_current_snapshot(account, tickers, server_ms)
@@ -730,8 +731,17 @@ def main() -> int:
                     "status": "ACTIVE",
                     "timestamp_ms": server_ms,
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                    "long_volatility": str(pair_volatility[str(long_row["instrument"]["symbol"])]),
-                    "short_volatility": str(pair_volatility[str(short_row["instrument"]["symbol"])]),
+                    "long_volatility": str(profile["long_volatility"]),
+                    "short_volatility": str(profile["short_volatility"]),
+                    "long_weight": str(profile["long_weight"]),
+                    "short_weight": str(profile["short_weight"]),
+                    "equal_exposure_pair_volatility": str(profile["equal_exposure_volatility"]),
+                    "inverse_volatility_pair_volatility": str(profile["alternative_base_volatility"]),
+                    "estimated_volatility_reduction": str(profile["estimated_volatility_reduction"]),
+                    "volatility_observations": int(profile["observations"]),
+                    "leverage_multiplier": str(profile["leverage_multiplier"]),
+                    "requested_gross_leverage": str(requested_gross_leverage),
+                    "gross_leverage": str(gross_leverage),
                     "bootstrap_from_baseline": cfg["baseline"],
                 }
             except Exception as exc:
@@ -753,9 +763,8 @@ def main() -> int:
         ):
             state["selection_history"][-1]["inverse_volatility"] = {
                 "lookback_days": DEFAULT_LOOKBACK_DAYS,
-                "highest_positive_volatility": direct_shadow_status["long_volatility"],
-                "most_negative_volatility": direct_shadow_status["short_volatility"],
-                "status": "ACTIVE",
+                "direct_profile": dict(direct_shadow_status),
+                "status": "BOOTSTRAPPED_FROM_PRIMARY_PAIR",
             }
     report = {
         "timestamp_ms": server_ms, "mode": "FIVE_MINUTE_PAPER_MONITOR",

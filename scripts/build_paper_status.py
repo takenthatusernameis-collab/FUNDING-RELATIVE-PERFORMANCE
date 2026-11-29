@@ -120,7 +120,7 @@ def main() -> None:
             vol = {
                 "highest_positive_volatility": direct_shadow_status["long_volatility"],
                 "most_negative_volatility": direct_shadow_status["short_volatility"],
-                "lookback_days": direct_shadow_status.get("lookback_days", DEFAULT_LOOKBACK_DAYS if "DEFAULT_LOOKBACK_DAYS" in globals() else 30),
+                "lookback_days": direct_shadow_status.get("lookback_days", 30),
                 "status": "ACTIVE",
             }
         if vol.get("highest_positive_volatility") is not None:

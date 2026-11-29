@@ -58,6 +58,7 @@ def main() -> None:
     ]
     direct = state["accounts"]["direct"]
     inverse = state["accounts"]["inverse"]
+    latest_selection = state.get("selection_history", [])[-1] if state.get("selection_history") else None
     for key, account in (("direct", direct), ("inverse", inverse)):
         nav = str(portfolio_nav(account, {}))
         lines[-1] += f" {nav} USDT |" if key == "direct" else f" {nav} USDT |"
@@ -66,6 +67,23 @@ def main() -> None:
         f"| Fees paid | {direct['fees_paid']} USDT | {inverse['fees_paid']} USDT |",
         f"| Open positions | {len(direct.get('positions', []))} | {len(inverse.get('positions', []))} |",
         f"| Halted | {state['halted']['direct']} | {state['halted']['inverse']} |",
+        "",
+        "## Latest selected funding extremes",
+        "",
+        (
+            f"- Highest positive: {latest_selection['highest_positive']['symbol']} "
+            f"({latest_selection['highest_positive']['rate']})"
+            if latest_selection else "- Highest positive: not yet selected"
+        ),
+        (
+            f"- Most negative: {latest_selection['most_negative']['symbol']} "
+            f"({latest_selection['most_negative']['rate']})"
+            if latest_selection else "- Most negative: not yet selected"
+        ),
+        (
+            f"- Eligible instruments: {latest_selection['eligible_count']}"
+            if latest_selection else "- Eligible instruments: not yet measured"
+        ),
         "",
         "## Direct funding extremes",
         "",

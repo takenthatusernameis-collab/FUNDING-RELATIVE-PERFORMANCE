@@ -21,6 +21,7 @@ from funding_relative_performance.mexc_paper import (
 )
 from funding_relative_performance.volatility import (
     DAY_MS, DEFAULT_LOOKBACK_DAYS, inverse_volatility_targets,
+    matched_portfolio_volatility, risk_matched_gross_leverage,
     trailing_realized_volatility,
 )
 
@@ -358,15 +359,24 @@ def open_pair_inverse_volatility(
     long_volatility: Decimal,
     short_volatility: Decimal,
     timestamp_ms: int,
+    *,
+    gross_leverage: Decimal,
 ) -> list[dict[str, Any]]:
-    """Open a matched-gross pair with inverse-volatility notional weights."""
+    """Open an inverse-vol pair at the risk-matched gross leverage."""
     nav = portfolio_nav(account, {})
     long_notional, short_notional, long_weight, short_weight = (
         inverse_volatility_targets(
             nav, long_volatility, short_volatility,
-            gross_leverage=LEVERAGE,
+            gross_leverage=gross_leverage,
         )
     )
+    instrument_leverage = min(
+        decimal(long_row["instrument"].get("max_leverage", gross_leverage), "long max leverage"),
+        decimal(short_row["instrument"].get("max_leverage", gross_leverage), "short max leverage"),
+        gross_leverage,
+    )
+    if instrument_leverage < LEVERAGE:
+        raise ValueError("Selected contract leverage cap is below the baseline leverage")
     proposals = []
     for row, side, target, vol, weight in (
         (long_row, "long", long_notional, long_volatility, long_weight),
@@ -388,10 +398,12 @@ def open_pair_inverse_volatility(
         position = open_paper_position(
             account, instrument, ticker, side,
             fill.average_price / D("10"), fill, timestamp_ms,
-            leverage=LEVERAGE,
+            leverage=instrument_leverage,
         )
         position["instrument"] = instrument
-        position["sizing_method"] = "INVERSE_30D_REALIZED_VOLATILITY"
+        position["sizing_method"] = "INVERSE_30D_REALIZED_VOLATILITY_RISK_MATCHED_LEVERAGE"
+        position["gross_leverage_target"] = str(gross_leverage)
+        position["position_leverage"] = str(instrument_leverage)
         position["realized_volatility_30d"] = str(vol)
         position["inverse_volatility_weight"] = str(weight)
         position["target_notional_usdt"] = str(target)
@@ -405,6 +417,8 @@ def open_pair_inverse_volatility(
             "target_notional_usdt": str(target),
             "realized_volatility_30d": str(vol),
             "inverse_volatility_weight": str(weight),
+            "gross_leverage_target": str(gross_leverage),
+            "position_leverage": str(instrument_leverage),
         })
     return events
 
@@ -571,10 +585,27 @@ def main() -> int:
             long_row = selection[cfg["long"]]
             short_row = selection[cfg["short"]]
             try:
+                base_account = state["accounts"][cfg["baseline"]]
+                baseline_vol, shadow_vol, matched_days = matched_portfolio_volatility(
+                    base_account.get("equity_curve", []),
+                    account.get("equity_curve", []),
+                    as_of_timestamp_ms=server_ms,
+                    lookback_returns=30,
+                )
+                max_contract_leverage = min(
+                    decimal(long_row["instrument"].get("max_leverage", "5"), "long max leverage"),
+                    decimal(short_row["instrument"].get("max_leverage", "5"), "short max leverage"),
+                )
+                gross_leverage, requested_gross_leverage = risk_matched_gross_leverage(
+                    baseline_vol, shadow_vol,
+                    base_gross_leverage=LEVERAGE,
+                    max_gross_leverage=min(D("5"), max_contract_leverage),
+                )
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,
                     pair_volatility[str(long_row["instrument"]["symbol"])],
                     pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
+                    gross_leverage=gross_leverage,
                 )
                 entry_events.extend({"account": key, **x} for x in opened)
                 append_current_snapshot(account, tickers, server_ms)
@@ -584,6 +615,11 @@ def main() -> int:
                     "lookback_days": DEFAULT_LOOKBACK_DAYS,
                     "long_volatility": str(pair_volatility[str(long_row["instrument"]["symbol"])]),
                     "short_volatility": str(pair_volatility[str(short_row["instrument"]["symbol"])]),
+                    "baseline_portfolio_volatility": str(baseline_vol),
+                    "shadow_portfolio_volatility": str(shadow_vol),
+                    "matched_daily_returns": matched_days,
+                    "requested_gross_leverage": str(requested_gross_leverage),
+                    "gross_leverage": str(gross_leverage),
                 }
             except Exception as exc:
                 state["inverse_volatility_status"][key] = {
@@ -660,10 +696,14 @@ def main() -> int:
                 pair_volatility = estimate_pair_volatility(
                     client, long_row, short_row, as_of_timestamp_ms=server_ms
                 )
+                # No matched shadow/baseline history exists at bootstrap.
+                # Preserve the baseline 2x gross exposure until enough paired
+                # completed daily returns exist to estimate the risk ratio.
                 opened = open_pair_inverse_volatility(
                     client, account, long_row, short_row,
                     pair_volatility[str(long_row["instrument"]["symbol"])],
                     pair_volatility[str(short_row["instrument"]["symbol"])], server_ms,
+                    gross_leverage=LEVERAGE,
                 )
                 entry_events.extend({"account": key, **x} for x in opened)
                 append_current_snapshot(account, tickers, server_ms)

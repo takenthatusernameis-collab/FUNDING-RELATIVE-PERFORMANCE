@@ -3,12 +3,12 @@
 **PAPER ONLY · NO LIVE ORDERS**
 
 - Last daily decision date: 2026-11-29
-- Latest cycle records: 0
+- Latest cycle records: 1
 
 | Metric | Direct funding extremes | Inverse funding extremes |
 |---|---:|---:|
 | Starting capital | 100 USDT | 100 USDT |
-| Current NAV | 100 USDT | 100 USDT |
+| Current NAV | 99.807987118000000 USDT | 99.92932336 USDT |
 | Confirmed funding | 0 USDT | 0 USDT |
 | Fees paid | 0.039942882 USDT | 0.03995664 USDT |
 | Open positions | 2 | 2 |

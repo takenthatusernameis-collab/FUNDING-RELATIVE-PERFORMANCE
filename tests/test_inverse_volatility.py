@@ -74,3 +74,49 @@ def test_invalid_volatility_fails_closed(long_vol, short_vol):
 
 def test_same_volatility_produces_equal_weights():
     assert inverse_volatility_weights(D("0.02"), D("0.02")) == (D("0.5"), D("0.5"))
+
+
+def test_new_paper_state_contains_two_independent_shadow_accounts():
+    from scripts.funding_paper_cycle import initial_state
+
+    state = initial_state()
+    assert set(state["accounts"]) == {
+        "direct", "inverse",
+        "direct_inverse_volatility", "inverse_inverse_volatility",
+    }
+    assert state["accounts"]["direct"]["initial_capital"] == "100"
+    assert state["accounts"]["direct_inverse_volatility"]["initial_capital"] == "100"
+    assert state["accounts"]["direct"]["account_id"] != (
+        state["accounts"]["direct_inverse_volatility"]["account_id"]
+    )
+
+
+def test_existing_v1_state_migrates_without_replacing_primary_accounts(tmp_path, monkeypatch):
+    import json
+    from scripts import funding_paper_cycle as cycle
+
+    old = cycle.initial_state()
+    old["schema_version"] = 1
+    old["accounts"] = {
+        key: old["accounts"][key] for key in ("direct", "inverse")
+    }
+    old["last_processed_settlements"] = {
+        key: old["last_processed_settlements"][key] for key in ("direct", "inverse")
+    }
+    old["funding_ledger"] = {
+        key: old["funding_ledger"][key] for key in ("direct", "inverse")
+    }
+    old["halted"] = {key: old["halted"][key] for key in ("direct", "inverse")}
+    old["accounts"]["direct"]["cash"] = "94.125"
+    state_path = tmp_path / "funding_accounts.json"
+    state_path.write_text(json.dumps(old), encoding="utf-8")
+    monkeypatch.setattr(cycle, "STATE_FILE", state_path)
+
+    migrated = cycle.load_state()
+    assert migrated["schema_version"] == 2
+    assert migrated["accounts"]["direct"]["cash"] == "94.125"
+    assert set(migrated["accounts"]) == {
+        "direct", "inverse",
+        "direct_inverse_volatility", "inverse_inverse_volatility",
+    }
+    assert migrated["accounts"]["direct_inverse_volatility"]["cash"] == "100"

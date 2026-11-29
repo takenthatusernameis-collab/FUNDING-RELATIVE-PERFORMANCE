@@ -165,3 +165,12 @@ def test_risk_matched_leverage_has_a_lower_safety_floor():
     leverage, requested = risk_matched_gross_leverage(D("0.01"), D("0.10"))
     assert requested == D("0.2")
     assert leverage == D("0.5")
+
+
+def test_matched_portfolio_volatility_rejects_missing_utc_days():
+    days = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+    points = [{"timestamp_ms": day * DAY, "nav": str(100 + day * (1 if day % 2 else -1))} for day in days]
+    with pytest.raises(ValueError, match="missing UTC days"):
+        matched_portfolio_volatility(
+            points, points, as_of_timestamp_ms=AS_OF, lookback_returns=20
+        )

@@ -87,7 +87,8 @@ jobs:
           if [ -f ../market-data/data/reports/latest_cycle.json ]; then
             cp ../market-data/data/reports/latest_cycle.json "events/$RUN_ID.json"
           fi
-          git add funding_accounts.json events/
+          if [ -f funding_accounts.json ]; then git add funding_accounts.json; fi
+          git add events/
           if ! git diff --cached --quiet; then
             git commit -m "Persist dual funding paper state $RUN_ID"
             git push origin HEAD:state

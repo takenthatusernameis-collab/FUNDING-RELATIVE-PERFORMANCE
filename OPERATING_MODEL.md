@@ -14,7 +14,7 @@
 
 - Shadow accounts: direct inverse-volatility and inverse inverse-volatility, one per baseline direction.
 - Volatility estimator: sample standard deviation of 30 completed daily close-to-close returns in UTC; excludes the current incomplete day.
-- Sizing: normalized inverse-volatility weights; the lower-volatility leg receives the larger share. Once 30 matched completed daily portfolio returns exist, shadow gross leverage scales by baseline portfolio volatility / shadow portfolio volatility to target equal realized risk. It never falls below the baseline 2× gross exposure, is capped at 5× NAV and respects both contract leverage caps. Until the history gate is met, it remains at 2× gross.
+- Sizing: normalized inverse-volatility weights; the lower-volatility leg receives the larger share. Once 30 matched completed daily portfolio returns exist, shadow gross leverage scales by baseline portfolio volatility / shadow portfolio volatility to target equal realized risk. It can de-lever if the shadow is riskier, is bounded between 0.5× and 5× NAV gross and respects both contract leverage caps. Until the history gate is met, it remains at baseline gross exposure (normally 2× NAV).
 - Shadow execution uses the same decision timestamp, selected instruments, direction, public order-book depth checks, fees, funding settlement processing and independent risk limits as its matched baseline.
 - Volatility/history or shadow execution failures are isolated to the affected shadow; baseline funding accounts continue unchanged. No equal-weight fallback is silently substituted.
 - Shadow accounts start from their first successful inverse-volatility execution; existing baseline history is not synthetically reconstructed.

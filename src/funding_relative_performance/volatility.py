@@ -173,12 +173,15 @@ def risk_matched_gross_leverage(
         (baseline_volatility, "baseline volatility"),
         (shadow_volatility, "shadow volatility"),
         (base_gross_leverage, "base gross leverage"),
+        (min_gross_leverage, "minimum gross leverage"),
         (max_gross_leverage, "maximum gross leverage"),
     ):
         if not isinstance(value, Decimal) or not value.is_finite() or value <= ZERO:
             raise ValueError(f"{name} must be a finite positive Decimal")
-    if max_gross_leverage < base_gross_leverage:
-        raise ValueError("Maximum gross leverage cannot be below the baseline")
+    if min_gross_leverage > base_gross_leverage or max_gross_leverage < base_gross_leverage:
+        raise ValueError("Gross leverage bounds must contain the baseline")
+    if min_gross_leverage > max_gross_leverage:
+        raise ValueError("Minimum gross leverage exceeds maximum gross leverage")
     requested = base_gross_leverage * baseline_volatility / shadow_volatility
-    actual = min(max_gross_leverage, max(base_gross_leverage, requested))
+    actual = min(max_gross_leverage, max(min_gross_leverage, requested))
     return actual, requested

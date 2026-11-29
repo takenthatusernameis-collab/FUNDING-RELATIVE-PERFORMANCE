@@ -103,6 +103,9 @@ def main() -> None:
         state.get("selection_history", [])[-1]
         if state.get("selection_history") else None
     )
+    direct_shadow_status = state.get("inverse_volatility_status", {}).get(
+        "direct_inverse_volatility", {}
+    )
     if latest_selection:
         lines.extend([
             "",
@@ -113,6 +116,13 @@ def main() -> None:
             f"- Eligible instruments: {latest_selection['eligible_count']}",
         ])
         vol = latest_selection.get("inverse_volatility", {})
+        if direct_shadow_status.get("status") == "ACTIVE":
+            vol = {
+                "highest_positive_volatility": direct_shadow_status["long_volatility"],
+                "most_negative_volatility": direct_shadow_status["short_volatility"],
+                "lookback_days": direct_shadow_status.get("lookback_days", DEFAULT_LOOKBACK_DAYS if "DEFAULT_LOOKBACK_DAYS" in globals() else 30),
+                "status": "ACTIVE",
+            }
         if vol.get("highest_positive_volatility") is not None:
             lines.extend([
                 f"- Highest-positive instrument 30-day realized volatility: "

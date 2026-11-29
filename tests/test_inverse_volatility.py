@@ -73,12 +73,11 @@ def test_trend_quality_formula_matches_inverse_volatility_and_risk_overlay():
     )
     assert profile["observations"] == 30
     assert profile["status"] == "RISK_MATCHED_INVERSE_VOLATILITY"
-    assert profile["long_weight"] == pytest.approx(
-        float(profile["short_volatility"] / (
-            profile["long_volatility"] + profile["short_volatility"]
-        ))
+    expected_long_weight = profile["short_volatility"] / (
+        profile["long_volatility"] + profile["short_volatility"]
     )
-    assert profile["short_weight"] == pytest.approx(1 - float(profile["long_weight"]))
+    assert abs(profile["long_weight"] - expected_long_weight) < D("1e-24")
+    assert abs(profile["short_weight"] - (D("1") - profile["long_weight"])) < D("1e-24")
     assert profile["leverage_multiplier"] >= D("1")
     if profile["alternative_base_volatility"] > 0:
         expected = max(
@@ -100,10 +99,9 @@ def test_pair_orientation_swap_preserves_volatility_multiplier():
     inverse = paired_inverse_volatility_profile(
         second, first, as_of_timestamp_ms=AS_OF
     )
-    assert direct["leverage_multiplier"] == pytest.approx(
-        float(inverse["leverage_multiplier"])
-    )
-    assert direct["long_weight"] == pytest.approx(float(inverse["short_weight"]))
+    multiplier_scale = max(D("1"), direct["leverage_multiplier"], inverse["leverage_multiplier"])
+    assert abs(direct["leverage_multiplier"] - inverse["leverage_multiplier"]) / multiplier_scale < D("1e-12")
+    assert abs(direct["long_weight"] - inverse["short_weight"]) < D("1e-24")
 
 
 def test_insufficient_pair_history_falls_back_to_equal_weights_and_no_overlay():

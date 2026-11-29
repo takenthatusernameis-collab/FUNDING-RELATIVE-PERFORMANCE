@@ -4,7 +4,7 @@
 
 - Last daily decision date: 2026-11-29
 - Latest completed cycle records: 3
-- Inverse-volatility shadows use the same selected instruments and directions as their baseline path, with 30 completed daily close-to-close returns and unchanged total gross notional.
+- This status snapshot predates the paired-return leverage overlay implementation below; its displayed NAVs, positions and curves have not yet been regenerated under the new sizing rule. The next daily paper decision will apply the updated formula.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
 |---|---:|---:|---:|---:|
@@ -43,11 +43,13 @@ Long the most negative funding rate; short the highest positive funding rate.
 
 **Inverse-volatility allocation:** THE_USDT long: 63.74% weight, 0.06721605587886306134472324417 30d volatility; CSOPSKHYNIX2L_USDT short: 36.26% weight, 0.1181463063465738657019610729 30d volatility
 
-## Method and limitations
+## Inverse-volatility risk-matching method
 
-- Volatility is the sample standard deviation of the last 30 completed UTC daily close-to-close returns.
-- The current incomplete UTC daily candle is excluded; insufficient history or zero volatility fails closed for the shadow sizing path.
-- Shadow targets keep combined gross notional at 2× NAV before lot rounding. Lower-volatility legs receive larger weights.
+- Both legs use the same 30 synchronized completed UTC daily close-to-close return observations; the current incomplete UTC day is excluded.
+- Long weight = short-leg volatility / (long-leg volatility + short-leg volatility); short weight = 1 - long weight.
+- Equal-exposure pair returns = long return - short return. Inverse-volatility pair returns = 2 × (long weight × long return - short weight × short return).
+- The leverage multiplier = max(1, equal-exposure pair volatility / inverse-volatility pair volatility). Total gross target = baseline 2× NAV gross exposure × multiplier, capped at 5× NAV and the selected contracts' leverage limits. It only scales upward.
+- With fewer than 30 paired returns, the shadow uses 50/50 weights and baseline 2× gross exposure. The overlay compares paired asset returns, not the two accounts' historical NAV curves.
 - Each shadow has its own NAV, positions, fees, confirmed funding, risk state and equity curve. It does not modify the equal-notional account.
 - Funding cashflows are booked only from confirmed settlement history with a stored mark at or before settlement. Current funding rates are selection signals, not realized income.
 - The alternatives begin from their first verified inverse-volatility paper execution; earlier baseline history is not fabricated or retroactively rewritten.

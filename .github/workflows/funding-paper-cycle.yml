@@ -1,0 +1,91 @@
+name: FUNDING RELATIVE PERFORMANCE — TWO PAPER PATHS
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "1 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: funding-relative-performance-paper-state-single-writer
+  cancel-in-progress: false
+jobs:
+  paper-cycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout strategy
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: strategy
+      - name: Checkout public market data
+        uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: market-data
+          fetch-depth: 0
+      - name: Checkout immutable paper state
+        uses: actions/checkout@v4
+        with:
+          ref: state
+          path: state
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and tests
+        working-directory: strategy
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run unit tests
+        working-directory: strategy
+        run: pytest -q
+      - name: Run dual funding paper cycle
+        working-directory: strategy
+        env:
+          PAPER_STATE_DIR: ../state
+          MARKET_DATA_DIR: ../market-data
+        run: python scripts/funding_paper_cycle.py
+      - name: Publish market snapshots
+        if: always()
+        working-directory: market-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/
+          if ! git diff --cached --quiet; then
+            git commit -m "Append public funding and mark snapshots"
+            git push origin HEAD:market-data
+          fi
+      - name: Publish paper accounts and cycle record
+        if: always()
+        working-directory: state
+        env:
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p events
+          if [ -f ../strategy/../state/funding_accounts.json ]; then
+            cp ../strategy/../state/funding_accounts.json funding_accounts.json
+          fi
+          if [ -f ../market-data/data/reports/latest_cycle.json ]; then
+            cp ../market-data/data/reports/latest_cycle.json "events/$RUN_ID.json"
+          fi
+          git add funding_accounts.json events/
+          if ! git diff --cached --quiet; then
+            git commit -m "Persist dual funding paper state $RUN_ID"
+            git push origin HEAD:state
+          fi
+      - name: Upload cycle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: funding-relative-performance-${{ github.run_id }}
+          path: |
+            market-data/data/reports/latest_cycle.json
+            state/funding_accounts.json
+          if-no-files-found: warn
+          retention-days: 30

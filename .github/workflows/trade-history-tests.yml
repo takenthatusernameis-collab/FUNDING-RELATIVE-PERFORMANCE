@@ -1,0 +1,36 @@
+name: Trade History Regression Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/trade-history-tests.yml"
+      - "src/funding_relative_performance/trade_history.py"
+      - "tests/test_trade_history.py"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: funding-relative-performance-trade-history-tests
+  cancel-in-progress: true
+
+jobs:
+  trade-history-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run trade-history regression tests
+        run: pytest -q tests/test_trade_history.py

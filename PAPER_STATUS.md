@@ -3,13 +3,13 @@
 **PAPER ONLY · NO LIVE ORDERS**
 
 - Last daily decision date: 2026-11-30
-- Latest completed cycle records: 4
+- Latest completed cycle records: 5
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
 |---|---:|---:|---:|---:|
 | Starting capital | 100 USDT | 100 USDT | 100 USDT | 100 USDT |
-| Current NAV | 130.4115204335600000000000000 USDT | 128.2328112673800000000000000 USDT | 70.00250617244000000000000001 USDT | 70.58079913261999999999999998 USDT |
+| Current NAV | 130.7939804335600000000000000 USDT | 124.4076912673800000000000000 USDT | 70.00250617244000000000000001 USDT | 70.58079913261999999999999998 USDT |
 | Confirmed funding | -0.98782606644 USDT | -1.23947957062 USDT | 0.98782606644 USDT | 1.23947957062 USDT |
 | Fees paid | 0.1320935000 USDT | 0.2069991620 USDT | 0.080389894 USDT | 0.078330438 USDT |
 | Open positions | 2 | 2 | 0 | 0 |
@@ -25,8 +25,8 @@
 - Highest positive: FIGHT_USDT (0.00283)
 - Most negative: EUL_USDT (-0.012802)
 - Eligible instruments: 1086
-- Direct-path inverse-vol weights: 6.92% long / 93.08% short; risk-matching multiplier 5.516104028510004972571703041x from 30 paired daily returns.
-- Inverse-path inverse-vol weights: 93.08% long / 6.92% short; risk-matching multiplier 5.516104028510004972571703036x from 30 paired daily returns.
+- Direct-path inverse-vol weights: 6.92% long / 93.08% short; risk-matching multiplier 5.516104028510004972571703041x from 0 paired daily returns.
+- Inverse-path inverse-vol weights: 50.00% long / 50.00% short; risk-matching multiplier 1x from 0 paired daily returns.
 
 ## Direct funding extremes
 

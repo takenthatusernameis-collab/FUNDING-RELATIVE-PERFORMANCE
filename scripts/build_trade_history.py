@@ -26,7 +26,9 @@ def main() -> int:
     if report_dir.exists():
         for path in sorted(report_dir.glob("*.json")):
             try:
-                reports.append(json.loads(path.read_text(encoding="utf-8")))
+                report = json.loads(path.read_text(encoding="utf-8"))
+                report["_source_file"] = path.name
+                reports.append(report)
             except (OSError, json.JSONDecodeError) as exc:
                 raise SystemExit(f"Cannot read source cycle report {path}: {exc}") from exc
 

@@ -131,6 +131,64 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                     return candidate
         return None
 
+    def record_close_event(event: dict[str, Any], report: dict[str, Any],
+                           timestamp_ms: int) -> bool:
+        """Apply a full or partial close event from either historical event collection."""
+        account = str(event.get("account", ""))
+        symbol = str(event.get("symbol", ""))
+        side = str(event.get("side", ""))
+        snapshot_position = _snapshot_position(report, account, symbol, side)
+        instrument_id = int(
+            event.get("instrument_id")
+            or (snapshot_position or {}).get("instrument_id", -1)
+        )
+        is_close = "net_trade_pnl" in event or "partial_realized_net_pnl" in event
+        if not is_close:
+            return False
+        trade = find_active(account, instrument_id, symbol, side)
+        if trade is None:
+            unmatched_events.append({
+                "type": "UNMATCHED_CLOSE_EVENT",
+                "account": account,
+                "symbol": symbol,
+                "side": side,
+                "instrument_id": instrument_id,
+                "exit_timestamp_ms": event.get("exit_timestamp_ms", timestamp_ms),
+                "source_report_timestamp_ms": timestamp_ms,
+                "source_report": report.get("_source_file", ""),
+            })
+            return True
+        if "partial_realized_net_pnl" in event:
+            partial = _dec(event["partial_realized_net_pnl"])
+            trade["partial_realized_net_pnl_usdt"] = str(
+                _dec(trade["partial_realized_net_pnl_usdt"]) + partial
+            )
+            trade.setdefault("partial_exits", []).append({
+                "timestamp_ms": int(event.get("exit_timestamp_ms", timestamp_ms)),
+                "exit_price": str(event.get("exit_price", "")),
+                "quantity": str(event.get("quantity_delta", "")),
+                "realized_gross_pnl_usdt": str(event.get("realized_gross_pnl", "")),
+                "allocated_entry_fee_usdt": str(event.get("allocated_entry_fee", "")),
+                "exit_fee_usdt": str(event.get("exit_fee", "")),
+                "net_pnl_usdt": str(partial),
+            })
+        if "net_trade_pnl" in event:
+            trade.update({
+                "status": "CLOSED",
+                "exit_timestamp_ms": int(event.get("exit_timestamp_ms", timestamp_ms)),
+                "exit_price": str(event.get("exit_price", "")),
+                "realized_gross_pnl_usdt": str(event.get("realized_gross_pnl", "")),
+                "entry_fee_usdt": str(event.get("entry_fee", trade["entry_fee_usdt"])),
+                "exit_fee_usdt": str(event.get("exit_fee", "0")),
+                "net_trade_pnl_usdt": str(event["net_trade_pnl"]),
+                "close_reason": str(event.get("event", "")) or "DAILY_REBALANCE_OR_ROTATION",
+                "exit_shortfall_bps": str(event.get("shortfall_bps", "")),
+                "source_close_report_timestamp_ms": timestamp_ms,
+                "source_close_report": report.get("_source_file", ""),
+            })
+            active.pop((account, instrument_id), None)
+        return True
+
     for report in ordered_reports:
         timestamp_ms = int(report["timestamp_ms"])
         report_ids.append(str(report.get("_source_file", report.get("run_id", timestamp_ms))))
@@ -138,6 +196,21 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
         # Settlement events are processed before same-cycle exits/rebalances:
         # this matches the paper engine's funding-before-close execution order.
         for event in report.get("settlement_events", []):
+            # Historical reports used this collection for both funding and close
+            # records. Classify by payload fields before reading funding fields.
+            if record_close_event(event, report, timestamp_ms):
+                continue
+            if "funding_timestamp_ms" not in event or "cashflow_usdt" not in event:
+                unmatched_events.append({
+                    "type": "UNCLASSIFIED_SETTLEMENT_EVENT",
+                    "account": str(event.get("account", "")),
+                    "instrument_id": event.get("instrument_id", -1),
+                    "event": event.get("event", ""),
+                    "event_keys": sorted(str(key) for key in event),
+                    "source_report_timestamp_ms": timestamp_ms,
+                    "source_report": report.get("_source_file", ""),
+                })
+                continue
             account = str(event.get("account", ""))
             instrument_id = int(event.get("instrument_id", -1))
             trade = find_active(account, instrument_id)
@@ -162,7 +235,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                 "settlement_mark_price": str(event.get("settlement_mark_price", "")),
                 "settlement_mark_timestamp_ms": event.get("settlement_mark_timestamp_ms"),
                 "settlement_mark_source": event.get("settlement_mark_source", "NOT_RECORDED"),
-                "cashflow_usdt": str(event.get("cashflow_usdt", "0")),
+                "cashflow_usdt": str(event["cashflow_usdt"]),
                 "source_report_timestamp_ms": timestamp_ms,
                 "source_report": report.get("_source_file", ""),
             }
@@ -183,49 +256,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                 or (snapshot_position or {}).get("instrument_id", -1)
             )
 
-            is_close = "net_trade_pnl" in event or "partial_realized_net_pnl" in event
-            if is_close:
-                trade = find_active(account, instrument_id, symbol, side)
-                if trade is None:
-                    unmatched_events.append({
-                        "type": "UNMATCHED_CLOSE_EVENT",
-                        "account": account,
-                        "symbol": symbol,
-                        "side": side,
-                        "instrument_id": instrument_id,
-                        "exit_timestamp_ms": event.get("exit_timestamp_ms", timestamp_ms),
-                        "source_report_timestamp_ms": timestamp_ms,
-                    })
-                    continue
-                if "partial_realized_net_pnl" in event:
-                    partial = _dec(event["partial_realized_net_pnl"])
-                    trade["partial_realized_net_pnl_usdt"] = str(
-                        _dec(trade["partial_realized_net_pnl_usdt"]) + partial
-                    )
-                    trade.setdefault("partial_exits", []).append({
-                        "timestamp_ms": int(event.get("exit_timestamp_ms", timestamp_ms)),
-                        "exit_price": str(event.get("exit_price", "")),
-                        "quantity": str(event.get("quantity_delta", "")),
-                        "realized_gross_pnl_usdt": str(event.get("realized_gross_pnl", "")),
-                        "allocated_entry_fee_usdt": str(event.get("allocated_entry_fee", "")),
-                        "exit_fee_usdt": str(event.get("exit_fee", "")),
-                        "net_pnl_usdt": str(partial),
-                    })
-                if "net_trade_pnl" in event:
-                    trade.update({
-                        "status": "CLOSED",
-                        "exit_timestamp_ms": int(event.get("exit_timestamp_ms", timestamp_ms)),
-                        "exit_price": str(event.get("exit_price", "")),
-                        "realized_gross_pnl_usdt": str(event.get("realized_gross_pnl", "")),
-                        "entry_fee_usdt": str(event.get("entry_fee", trade["entry_fee_usdt"])),
-                        "exit_fee_usdt": str(event.get("exit_fee", "0")),
-                        "net_trade_pnl_usdt": str(event["net_trade_pnl"]),
-                        "close_reason": event_name or "DAILY_REBALANCE_OR_ROTATION",
-                        "exit_shortfall_bps": str(event.get("shortfall_bps", "")),
-                        "source_close_report_timestamp_ms": timestamp_ms,
-                        "source_close_report": report.get("_source_file", ""),
-                    })
-                    active.pop((account, instrument_id), None)
+            if record_close_event(event, report, timestamp_ms):
                 continue
 
             # Opening event. Position snapshot is authoritative for timestamp,

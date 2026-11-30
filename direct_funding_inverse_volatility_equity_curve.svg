@@ -3,7 +3,7 @@
 <text x="80" y="32" font-family="Arial" font-size="22" fill="#222">Direct funding extremes — inverse-volatility sizing</text>
 <line x1="80" y1="410" x2="960" y2="410" stroke="#777"/>
 <line x1="80" y1="60" x2="80" y2="410" stroke="#777"/>
-<polyline points="80.00,60.00 960.00,410.00" fill="none" stroke="#1769aa" stroke-width="3"/>
-<text x="80" y="440" font-family="Arial" font-size="14" fill="#444">Observations: 2</text>
-<text x="960" y="440" text-anchor="end" font-family="Arial" font-size="14" fill="#444">NAV range: 98.3839–99.2726 USDT</text>
+<polyline points="80.00,399.58 520.00,410.00 960.00,60.00" fill="none" stroke="#1769aa" stroke-width="3"/>
+<text x="80" y="440" font-family="Arial" font-size="14" fill="#444">Observations: 3</text>
+<text x="960" y="440" text-anchor="end" font-family="Arial" font-size="14" fill="#444">NAV range: 98.3839–128.2328 USDT</text>
 </svg>

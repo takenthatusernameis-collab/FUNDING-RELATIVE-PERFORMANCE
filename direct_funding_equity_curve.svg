@@ -3,7 +3,7 @@
 <text x="80" y="32" font-family="Arial" font-size="22" fill="#222">Direct funding extremes — equal notional</text>
 <line x1="80" y1="410" x2="960" y2="410" stroke="#777"/>
 <line x1="80" y1="60" x2="80" y2="410" stroke="#777"/>
-<polyline points="80.00,395.94 256.00,398.03 432.00,403.73 608.00,410.00 784.00,64.17 960.00,60.00" fill="none" stroke="#1769aa" stroke-width="3"/>
-<text x="80" y="440" font-family="Arial" font-size="14" fill="#444">Observations: 6</text>
-<text x="960" y="440" text-anchor="end" font-family="Arial" font-size="14" fill="#444">NAV range: 98.7109–130.7940 USDT</text>
+<polyline points="80.00,396.65 226.67,398.64 373.33,404.05 520.00,410.00 666.67,81.82 813.33,77.86 960.00,60.00" fill="none" stroke="#1769aa" stroke-width="3"/>
+<text x="80" y="440" font-family="Arial" font-size="14" fill="#444">Observations: 7</text>
+<text x="960" y="440" text-anchor="end" font-family="Arial" font-size="14" fill="#444">NAV range: 98.7109–132.5190 USDT</text>
 </svg>

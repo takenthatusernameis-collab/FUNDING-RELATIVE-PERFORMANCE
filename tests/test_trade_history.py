@@ -125,7 +125,7 @@ def test_legacy_close_event_inside_settlement_events_is_not_treated_as_funding()
         "run_id": "legacy-close",
         "entry_events": [],
         "settlement_events": [{
-            "account": "direct", "event": "CLOSE", "instrument_id": 7,
+            "account": "direct", "event": "CLOSE",
             "symbol": "BTC_USDT", "side": "long",
             "entry_price": "100", "exit_price": "110", "quantity": "2",
             "entry_fee": "0.1", "exit_fee": "0.1",

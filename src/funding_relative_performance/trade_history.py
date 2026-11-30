@@ -197,10 +197,11 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
 
         # Settlement events are processed before same-cycle exits/rebalances:
         # this matches the paper engine's funding-before-close execution order.
-        for event in report.get("settlement_events", []):
-            # Historical reports used this collection for both funding and close
-            # records. Classify by payload fields before reading funding fields.
-            if record_close_event(event, report, timestamp_ms):
+        settlement_rows = report.get("settlement_events", [])
+        # First attribute all confirmed funding in the cycle while the positions
+        # are still active; legacy close rows are applied only after this pass.
+        for event in settlement_rows:
+            if "net_trade_pnl" in event or "partial_realized_net_pnl" in event:
                 continue
             if "funding_timestamp_ms" not in event or "cashflow_usdt" not in event:
                 unmatched_events.append({
@@ -246,6 +247,12 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                 _dec(trade["funding_pnl_usdt"]) + _dec(funding["cashflow_usdt"])
             )
             funding_events.append(funding)
+
+        # Older reports stored close events in settlement_events. Process them
+        # after funding regardless of array order to preserve engine chronology.
+        for event in settlement_rows:
+            if "net_trade_pnl" in event or "partial_realized_net_pnl" in event:
+                record_close_event(event, report, timestamp_ms)
 
         for event in report.get("entry_events", []):
             account = str(event.get("account", ""))

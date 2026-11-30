@@ -124,20 +124,30 @@ def test_legacy_close_event_inside_settlement_events_is_not_treated_as_funding()
         "timestamp_ms": closed_at,
         "run_id": "legacy-close",
         "entry_events": [],
-        "settlement_events": [{
-            "account": "direct", "event": "CLOSE",
-            "symbol": "BTC_USDT", "side": "long",
-            "entry_price": "100", "exit_price": "110", "quantity": "2",
-            "entry_fee": "0.1", "exit_fee": "0.1",
-            "realized_gross_pnl": "20", "net_trade_pnl": "19.8",
-            "exit_timestamp_ms": closed_at,
-        }],
+        "settlement_events": [
+            {
+                "account": "direct", "event": "CLOSE",
+                "symbol": "BTC_USDT", "side": "long",
+                "entry_price": "100", "exit_price": "110", "quantity": "2",
+                "entry_fee": "0.1", "exit_fee": "0.1",
+                "realized_gross_pnl": "20", "net_trade_pnl": "19.8",
+                "exit_timestamp_ms": closed_at,
+            },
+            {
+                "account": "direct", "instrument_id": 7,
+                "funding_timestamp_ms": opened_at + 30_000,
+                "funding_rate": "0.001", "settlement_mark_price": "101",
+                "settlement_mark_timestamp_ms": opened_at + 30_000,
+                "settlement_mark_source": "HISTORICAL_FAIR_PRICE_CANDLE",
+                "cashflow_usdt": "-0.202",
+            },
+        ],
         "accounts": {"direct": {"positions": []}},
     }
     state = {"accounts": {"direct": {
         "account_id": "acct-direct", "strategy_id": "strategy-direct",
         "positions": [], "closed_trade_net_pnls": ["19.8"],
-        "confirmed_funding": "0",
+        "confirmed_funding": "-0.202",
     }}}
 
     history = build_trade_history([report_open, report_legacy_close], state)
@@ -149,7 +159,8 @@ def test_legacy_close_event_inside_settlement_events_is_not_treated_as_funding()
     assert trade["exit_timestamp_ms"] == closed_at
     assert trade["exit_price"] == "110"
     assert trade["net_trade_pnl_usdt"] == "19.8"
-    assert history["funding_event_count"] == 0
+    assert history["funding_event_count"] == 1
+    assert trade["funding_pnl_usdt"] == "-0.202"
     assert history["reconciliation"]["direct"]["closed_trade_reconciled"] is True
     assert history["reconciliation"]["direct"]["funding_reconciled"] is True
     assert history["unmatched_events"] == []

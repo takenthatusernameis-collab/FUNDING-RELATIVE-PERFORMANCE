@@ -457,6 +457,7 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
                     tickers: list[dict[str, Any]], server_ms: int) -> list[dict[str, Any]]:
     ticker_by_symbol = {str(x["symbol"]): x for x in tickers}
     events = []
+    settlement_mark_cache: dict[tuple[int, int], tuple[int, str, str] | None] = {}
     for account_key, account in state["accounts"].items():
         marks = {}
         for position in account.get("positions", []):
@@ -481,13 +482,16 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
                     key = f'{position["instrument_id"]}:{ts}'
                     if key in state["last_processed_settlements"][account_key]:
                         continue
-                    mark = find_settlement_mark(
-                        DATA,
-                        int(position["instrument_id"]),
-                        ts,
-                        client=client,
-                        symbol=str(position["symbol"]),
-                    )
+                    mark_key = (int(position["instrument_id"]), ts)
+                    if mark_key not in settlement_mark_cache:
+                        settlement_mark_cache[mark_key] = find_settlement_mark(
+                            DATA,
+                            mark_key[0],
+                            ts,
+                            client=client,
+                            symbol=str(position["symbol"]),
+                        )
+                    mark = settlement_mark_cache[mark_key]
                     if mark is None:
                         raise RuntimeError(
                             f"Unresolved settlement mark: {position['symbol']} "

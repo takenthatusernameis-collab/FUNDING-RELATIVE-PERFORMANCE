@@ -2,10 +2,10 @@
 
 **PAPER ONLY — NO LIVE ORDERS**
 
-- Source cycle reports: 8
+- Source cycle reports: 9
 - Individual trades: 12 (8 closed, 4 open)
 - Confirmed funding settlement records: 58
-- Generated: 2026-11-30T18:04:44.413046+00:00
+- Generated: 2026-11-30T18:05:18.285481+00:00
 
 Trade P&L below excludes funding; the funding column is separately evidenced. Total realized P&L adds confirmed funding to net trade P&L. Open-trade mark-to-market is unrealized and is not included in closed-trade totals.
 
@@ -21,10 +21,10 @@ Trade P&L below excludes funding; the funding column is separately evidenced. To
 | direct_inverse_volatility | THE_USDT | short | CLOSED | 2026-11-29T12:35:27.075000+00:00 | 0.03246442140296979006656426011 | 2026-11-30T17:23:54.226000+00:00 | 0.02794 | 3906 | 2 | 17.62520206599999999999999999 | -1.21795239762 | 16.40724966837999999999999999 |
 | inverse_inverse_volatility | CSOPSKHYNIX2L_USDT | short | CLOSED | 2026-11-29T12:35:27.075000+00:00 | 1.741 | 2026-11-30T17:23:54.226000+00:00 | 2.042 | 41 | 2 | -12.3720206 | 0.021527173 | -12.350493427 |
 | inverse_inverse_volatility | THE_USDT | long | CLOSED | 2026-11-29T12:35:27.075000+00:00 | 0.03261502048131080389144905274 | 2026-11-30T17:23:54.226000+00:00 | 0.02794544802867383512544802867 | 3906 | 2 | -18.28665983800000000000000002 | 1.21795239762 | -17.06870744038000000000000002 |
-| direct | EUL_USDT | short | OPEN | 2026-11-30T17:23:54.226000+00:00 | 1.1203 |  |  | 115.7 | 2 |  | -1.37719024352 | -3.16175398552 |
-| direct | FIGHT_USDT | long | OPEN | 2026-11-30T17:23:54.226000+00:00 | 0.02303940250447227191413237925 |  |  | 5590 | 2 |  | 0 | 5.774411947999999999999999992 |
-| direct_inverse_volatility | EUL_USDT | short | OPEN | 2026-11-30T17:23:54.226000+00:00 | 1.121327755942354482500467902 |  |  | 534.3 | 5 |  | -6.35983359648 | -14.05188868047999999999999996 |
-| direct_inverse_volatility | FIGHT_USDT | long | OPEN | 2026-11-30T17:23:54.226000+00:00 | 0.023241 |  |  | 1920 | 5 |  | 0 | 1.5961954560 |
+| direct | EUL_USDT | short | OPEN | 2026-11-30T17:23:54.226000+00:00 | 1.1203 |  |  | 115.7 | 2 |  | -1.37719024352 | -3.19646398552 |
+| direct | FIGHT_USDT | long | OPEN | 2026-11-30T17:23:54.226000+00:00 | 0.02303940250447227191413237925 |  |  | 5590 | 2 |  | 0 | 4.466351947999999999999999992 |
+| direct_inverse_volatility | EUL_USDT | short | OPEN | 2026-11-30T17:23:54.226000+00:00 | 1.121327755942354482500467902 |  |  | 534.3 | 5 |  | -6.35983359648 | -14.21217868047999999999999996 |
+| direct_inverse_volatility | FIGHT_USDT | long | OPEN | 2026-11-30T17:23:54.226000+00:00 | 0.023241 |  |  | 1920 | 5 |  | 0 | 1.1469154560 |
 
 ## Confirmed funding settlements
 

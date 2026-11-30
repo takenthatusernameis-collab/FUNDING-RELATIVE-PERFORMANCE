@@ -873,7 +873,7 @@
       "trade_id": "1fb9cfdb6dfe9b11e764"
     }
   ],
-  "generated_at_utc": "2026-11-30T18:04:44.413046+00:00",
+  "generated_at_utc": "2026-11-30T18:05:18.285481+00:00",
   "open_trade_count": 4,
   "reconciliation": {
     "direct": {
@@ -918,7 +918,7 @@
     }
   },
   "schema_version": 1,
-  "source_report_count": 8,
+  "source_report_count": 9,
   "source_reports": [
     "46262109863-1.json",
     "46262256475-1.json",
@@ -927,7 +927,8 @@
     "46472804744-1.json",
     "46472812594-1.json",
     "46476992375-1.json",
-    "46480233694-1.json"
+    "46480233694-1.json",
+    "46480239869-1.json"
   ],
   "trade_count": 12,
   "trades": [
@@ -2116,9 +2117,9 @@
       "funding_pnl_usdt": "-1.37719024352",
       "funding_rate_at_selection": "-0.012802",
       "instrument_id": 1465,
-      "last_mark_price": "1.1355",
+      "last_mark_price": "1.1358",
       "leverage": "2",
-      "mark_to_market_after_entry_fee_and_funding_usdt": "-3.16175398552",
+      "mark_to_market_after_entry_fee_and_funding_usdt": "-3.19646398552",
       "partial_realized_net_pnl_usdt": "0",
       "quantity": "115.7",
       "side": "short",
@@ -2130,7 +2131,7 @@
       "strategy_id": "long-max-positive-short-max-negative-v1",
       "symbol": "EUL_USDT",
       "trade_id": "254246b151a7d144aa34",
-      "unrealized_gross_pnl_usdt": "-1.75864"
+      "unrealized_gross_pnl_usdt": "-1.79335"
     },
     {
       "account": "direct",
@@ -2145,9 +2146,9 @@
       "funding_pnl_usdt": "0",
       "funding_rate_at_selection": "0.00283",
       "instrument_id": 1729,
-      "last_mark_price": "0.024077",
+      "last_mark_price": "0.023843",
       "leverage": "2",
-      "mark_to_market_after_entry_fee_and_funding_usdt": "5.774411947999999999999999992",
+      "mark_to_market_after_entry_fee_and_funding_usdt": "4.466351947999999999999999992",
       "partial_realized_net_pnl_usdt": "0",
       "quantity": "5590",
       "side": "long",
@@ -2159,7 +2160,7 @@
       "strategy_id": "long-max-positive-short-max-negative-v1",
       "symbol": "FIGHT_USDT",
       "trade_id": "4f650728087091ea2e2f",
-      "unrealized_gross_pnl_usdt": "5.800169999999999999999999992"
+      "unrealized_gross_pnl_usdt": "4.492109999999999999999999992"
     },
     {
       "account": "direct_inverse_volatility",
@@ -2192,9 +2193,9 @@
       "gross_leverage_target": "5",
       "instrument_id": 1465,
       "inverse_volatility_weight": "0.9308062814184475152147706085",
-      "last_mark_price": "1.1355",
+      "last_mark_price": "1.1358",
       "leverage": "5",
-      "mark_to_market_after_entry_fee_and_funding_usdt": "-14.05188868047999999999999996",
+      "mark_to_market_after_entry_fee_and_funding_usdt": "-14.21217868047999999999999996",
       "partial_realized_net_pnl_usdt": "0",
       "position_leverage": "5",
       "quantity": "534.3",
@@ -2209,7 +2210,7 @@
       "symbol": "EUL_USDT",
       "target_notional_usdt": "599.5260936266631822337294908",
       "trade_id": "1fb9cfdb6dfe9b11e764",
-      "unrealized_gross_pnl_usdt": "-7.572229999999999999999999961"
+      "unrealized_gross_pnl_usdt": "-7.732519999999999999999999961"
     },
     {
       "account": "direct_inverse_volatility",
@@ -2226,9 +2227,9 @@
       "gross_leverage_target": "5",
       "instrument_id": 1729,
       "inverse_volatility_weight": "0.06919371858155248478522939140",
-      "last_mark_price": "0.024077",
+      "last_mark_price": "0.023843",
       "leverage": "5",
-      "mark_to_market_after_entry_fee_and_funding_usdt": "1.5961954560",
+      "mark_to_market_after_entry_fee_and_funding_usdt": "1.1469154560",
       "partial_realized_net_pnl_usdt": "0",
       "position_leverage": "5",
       "quantity": "1920",
@@ -2243,7 +2244,7 @@
       "symbol": "FIGHT_USDT",
       "target_notional_usdt": "44.56721085023681776627050910",
       "trade_id": "b794397a9ab7b3d79b36",
-      "unrealized_gross_pnl_usdt": "1.605120"
+      "unrealized_gross_pnl_usdt": "1.155840"
     }
   ],
   "unmatched_events": []

@@ -3,13 +3,13 @@
 **PAPER ONLY · NO LIVE ORDERS**
 
 - Last daily decision date: 2026-11-30
-- Latest completed cycle records: 7
+- Latest completed cycle records: 8
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
 |---|---:|---:|---:|---:|
 | Starting capital | 100 USDT | 100 USDT | 100 USDT | 100 USDT |
-| Current NAV | 132.4307101900400000000000000 USDT | 116.3629676709000000000000000 USDT | 70.00250617244000000000000001 USDT | 70.58079913261999999999999998 USDT |
+| Current NAV | 131.0879401900400000000000000 USDT | 115.7533976709000000000000000 USDT | 70.00250617244000000000000001 USDT | 70.58079913261999999999999998 USDT |
 | Confirmed funding | -2.36501630996 USDT | -7.59931316710 USDT | 0.98782606644 USDT | 1.23947957062 USDT |
 | Fees paid | 0.1320935000 USDT | 0.2069991620 USDT | 0.080389894 USDT | 0.078330438 USDT |
 | Open positions | 2 | 2 | 0 | 0 |

@@ -17,3 +17,12 @@
 - Only fair-price candles are valid fallback evidence. Last-traded-price candles, index-price candles, interpolated values, future observations, and estimates are prohibited.
 - Every booked funding-ledger event records the selected mark timestamp and evidence source. A missing, malformed, non-positive, stale, or future mark still aborts settlement processing; funding is never booked without confirmed funding history and a qualifying mark.
 - Settlement IDs remain idempotent through the existing per-account processed-settlement ledger. Historical recovery does not bypass or weaken that ledger.
+
+
+## Trade-history report
+
+- Each workflow cycle persists its immutable execution and settlement evidence as a per-run JSON report on the `state` branch.
+- The workflow rebuilds `TRADE_HISTORY.md` and `TRADE_HISTORY.json` from those source reports and reconciles closed-trade P&L and confirmed funding against the current account state.
+- Entry details come from the recorded opening event and contemporaneous position snapshot; exit details come from the recorded close event; funding cashflows retain settlement mark timestamp and source.
+- Identical repeated cycle snapshots are deduplicated. Unmatched close/funding events and accounting mismatches are surfaced as data-quality exceptions; no missing price, timestamp, or P&L is fabricated.
+- The derived report is published on `main`; the immutable source cycle reports on `state` remain the audit trail.

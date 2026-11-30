@@ -35,4 +35,4 @@ The shadows reuse their baseline's exact selected pair and position directions. 
 
 This is a forward paper experiment, not a backtest. The current funding-rate field is a selection signal, not a settled cashflow. Funding P&L is booked only from confirmed settlement history with a suitable settlement mark. Performance metrics remain unavailable where the sample is too short. Missing or degraded data is visible in the cycle report and never replaced with fabricated NAV.
 
-See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), [OPERATING_MODEL.md](OPERATING_MODEL.md), [ASSUMPTIONS.md](ASSUMPTIONS.md) and [RUNBOOK.md](RUNBOOK.md).
+See [TRADE_HISTORY.md](TRADE_HISTORY.md) for the reconstructed trade-by-trade and confirmed funding ledger, alongside [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), [OPERATING_MODEL.md](OPERATING_MODEL.md), [ASSUMPTIONS.md](ASSUMPTIONS.md) and [RUNBOOK.md](RUNBOOK.md).

@@ -101,7 +101,7 @@ jobs:
             git push origin HEAD:state
           fi
       - name: Build auditable trade history from persisted state
-        if: always() && hashFiles('state/funding_accounts.json') != ''
+        if: success() && hashFiles('state/funding_accounts.json') != ''
         working-directory: strategy
         env:
           PAPER_STATE_DIR: ../state

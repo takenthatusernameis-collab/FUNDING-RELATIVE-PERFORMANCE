@@ -57,11 +57,12 @@ def _normalise_reports(reports: Iterable[dict[str, Any]]) -> list[dict[str, Any]
         timestamp = report.get("timestamp_ms")
         if not isinstance(timestamp, int) or timestamp <= 0:
             continue
-        canonical = json.dumps(report, sort_keys=True, separators=(",", ":"), default=str)
+        canonical_row = {key: value for key, value in report.items() if key != "_source_file"}
+        canonical = json.dumps(canonical_row, sort_keys=True, separators=(",", ":"), default=str)
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         unique.setdefault(digest, report)
     return sorted(unique.values(), key=lambda row: (
-        int(row["timestamp_ms"]), str(row.get("run_id", ""))
+        int(row["timestamp_ms"]), str(row.get("_source_file", row.get("run_id", "")))
     ))
 
 
@@ -107,6 +108,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
             "funding_pnl_usdt": "0",
             "partial_realized_net_pnl_usdt": "0",
             "source_open_timestamp_ms": int(report["timestamp_ms"]),
+            "source_open_report": report.get("_source_file", ""),
             "source_open_event": (open_event or {}).get("event", "POSITION_SNAPSHOT"),
         }
         if row["entry_price"] and row["quantity"]:
@@ -131,7 +133,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
 
     for report in ordered_reports:
         timestamp_ms = int(report["timestamp_ms"])
-        report_ids.append(str(report.get("run_id", timestamp_ms)))
+        report_ids.append(str(report.get("_source_file", report.get("run_id", timestamp_ms))))
 
         # Settlement events are processed before same-cycle exits/rebalances:
         # this matches the paper engine's funding-before-close execution order.
@@ -146,6 +148,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                     "instrument_id": instrument_id,
                     "timestamp_ms": event.get("funding_timestamp_ms"),
                     "source_report_timestamp_ms": timestamp_ms,
+                    "source_report": report.get("_source_file", ""),
                 })
                 continue
             funding = {
@@ -161,6 +164,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                 "settlement_mark_source": event.get("settlement_mark_source", "NOT_RECORDED"),
                 "cashflow_usdt": str(event.get("cashflow_usdt", "0")),
                 "source_report_timestamp_ms": timestamp_ms,
+                "source_report": report.get("_source_file", ""),
             }
             trade["funding_events"].append(funding)
             trade["funding_pnl_usdt"] = str(
@@ -219,6 +223,7 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                         "close_reason": event_name or "DAILY_REBALANCE_OR_ROTATION",
                         "exit_shortfall_bps": str(event.get("shortfall_bps", "")),
                         "source_close_report_timestamp_ms": timestamp_ms,
+                        "source_close_report": report.get("_source_file", ""),
                     })
                     active.pop((account, instrument_id), None)
                 continue

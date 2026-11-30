@@ -4,7 +4,7 @@
 2. Inspect the latest funding-paper-cycle.yml run and its funding-relative-performance artifact.
 3. Confirm ticker coverage, positive/negative candidate counts, both selected instruments, both account NAVs, and unresolved funding count.
 4. A failed data gate means no new decision. Do not manually inject a price, rate, or settlement mark.
-5. If a state push conflicts, fetch the newest state branch, reconcile event/account state, and retry with a fast-forward push only.
+5. Paper-cycle executions share a non-cancelling concurrency group. State publication also fetches and rebases onto the latest `state` head, then retries a fast-forward push up to five times. A rebase conflict or exhausted retry fails closed; never force-push or overwrite the state branch. Main-branch status publication is skipped unless the cycle and state persistence succeed.
 6. A halted account stays halted pending explicit research review; no automatic restart.
 7. Confirm no live exchange endpoints or secrets have been added. This repository is paper-only.
 

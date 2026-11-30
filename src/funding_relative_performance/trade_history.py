@@ -186,7 +186,9 @@ def build_trade_history(reports: Iterable[dict[str, Any]],
                 "source_close_report_timestamp_ms": timestamp_ms,
                 "source_close_report": report.get("_source_file", ""),
             })
-            active.pop((account, instrument_id), None)
+            # Resolve through the matched trade, since some legacy close
+            # payloads omit instrument_id and are matched by symbol/side.
+            active.pop((account, int(trade["instrument_id"])), None)
         return True
 
     for report in ordered_reports:

@@ -419,14 +419,38 @@ def open_pair_inverse_volatility(
 
 
 def persist_market_snapshot(tickers: list[dict[str, Any]], snapshot_ms: int) -> None:
-    stamp = datetime.fromtimestamp(snapshot_ms / 1000, tz=UTC)
-    directory = SNAPSHOT_DIR / stamp.strftime("%Y-%m-%d")
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{stamp:%H}.jsonl"
-    with path.open("a", encoding="utf-8") as handle:
-        for ticker in tickers:
-            handle.write(json.dumps({"snapshot_timestamp_ms": snapshot_ms, **ticker},
-                                    sort_keys=True, separators=(",", ":")) + "\n")
+    """Persist each fair-price observation under its own exchange timestamp/hour.
+
+    The all-market ticker response contains per-contract timestamps. Using the
+    newest timestamp across the whole universe for every contract can falsely
+    make a stale/old mark look fresh and can place it in the wrong hourly file.
+    """
+    rows_by_path: dict[Path, list[dict[str, Any]]] = {}
+    for ticker in tickers:
+        try:
+            observation_ms = int(ticker["timestamp_ms"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RuntimeError(
+                f"Ticker {ticker.get('symbol', '<unknown>')} has no valid observation timestamp"
+            ) from exc
+        if observation_ms <= 0:
+            raise RuntimeError(
+                f"Ticker {ticker.get('symbol', '<unknown>')} has a non-positive observation timestamp"
+            )
+        stamp = datetime.fromtimestamp(observation_ms / 1000, tz=UTC)
+        path = SNAPSHOT_DIR / stamp.strftime("%Y-%m-%d") / f"{stamp:%H}.jsonl"
+        rows_by_path.setdefault(path, []).append({
+            "snapshot_timestamp_ms": observation_ms,
+            **ticker,
+        })
+
+    for path, rows in rows_by_path.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            for row in rows:
+                handle.write(json.dumps(
+                    row, sort_keys=True, separators=(",", ":")
+                ) + "\n")
 
 
 def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
@@ -531,7 +555,10 @@ def find_settlement_mark(
         if path.exists():
             for line in path.read_text(encoding="utf-8").splitlines():
                 row = json.loads(line)
-                timestamp = int(row.get("snapshot_timestamp_ms", 0))
+                # Prefer the original per-contract ticker timestamp. Older
+                # snapshots may have a universe-wide timestamp written by a
+                # previous collector version; never let that mask stale marks.
+                timestamp = int(row.get("timestamp_ms", row.get("snapshot_timestamp_ms", 0)))
                 if (
                     int(row.get("instrument_id", -1)) == instrument_id
                     and start_ms <= timestamp <= settlement_ms

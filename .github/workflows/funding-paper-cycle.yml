@@ -98,7 +98,27 @@ jobs:
           git add events/
           if ! git diff --cached --quiet; then
             git commit -m "Persist dual funding paper state $RUN_ID"
-            git push origin HEAD:state
+            # Concurrency serializes normal cycles. This bounded fast-forward
+            # retry also tolerates an external state-branch advance without
+            # discarding either commit. Conflicts fail closed; never force-push.
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              git fetch origin state
+              if ! git rebase origin/state; then
+                git rebase --abort || true
+                echo "State branch changed incompatibly; refusing to overwrite it."
+                exit 1
+              fi
+              if git push origin HEAD:state; then
+                pushed=true
+                break
+              fi
+              echo "State push attempt $attempt rejected; refreshing state branch."
+            done
+            if [ "$pushed" != "true" ]; then
+              echo "Unable to persist paper state after five fast-forward attempts."
+              exit 1
+            fi
           fi
       - name: Build auditable trade history from persisted state
         if: success() && hashFiles('state/funding_accounts.json') != ''
@@ -108,7 +128,7 @@ jobs:
         run: |
           python scripts/build_trade_history.py --state-dir ../state --output ../TRADE_HISTORY.md --json-output ../TRADE_HISTORY.json
       - name: Publish status, equity curves and trade history to main
-        if: always() && hashFiles('PAPER_STATUS.md') != ''
+        if: success() && hashFiles('PAPER_STATUS.md') != ''
         working-directory: strategy
         run: |
           git config user.name "github-actions[bot]"

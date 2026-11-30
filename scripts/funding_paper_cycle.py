@@ -457,13 +457,26 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
                     key = f'{position["instrument_id"]}:{ts}'
                     if key in state["last_processed_settlements"][account_key]:
                         continue
-                    mark = find_settlement_mark(DATA, int(position["instrument_id"]), ts)
+                    mark = find_settlement_mark(
+                        DATA,
+                        int(position["instrument_id"]),
+                        ts,
+                        client=client,
+                        symbol=str(position["symbol"]),
+                    )
                     if mark is None:
-                        raise RuntimeError(f"Unresolved settlement mark: {position['symbol']} at {ts}")
+                        raise RuntimeError(
+                            f"Unresolved settlement mark: {position['symbol']} "
+                            f"(instrument_id={position['instrument_id']}) at {ts}; "
+                            f"no stored snapshot or completed historical fair-price "
+                            f"candle within {MAX_MARK_AGE_MS}ms before settlement"
+                        )
                     event = apply_confirmed_funding(
                         account, position, decimal(item["funding_rate"], "rate"),
                         decimal(mark[1], "settlement mark"), ts,
                     )
+                    event["settlement_mark_timestamp_ms"] = mark[0]
+                    event["settlement_mark_source"] = mark[2]
                     state["last_processed_settlements"][account_key][key] = True
                     state["funding_ledger"][account_key].append(event)
                     events.append({"account": account_key, "event": "FUNDING", **event})
@@ -487,24 +500,74 @@ def mark_and_settle(client: MEXCPublicClient, state: dict[str, Any],
     return events
 
 
-def find_settlement_mark(data_root: Path, instrument_id: int, settlement_ms: int):
+def find_settlement_mark(
+    data_root: Path,
+    instrument_id: int,
+    settlement_ms: int,
+    *,
+    client: MEXCPublicClient | None = None,
+    symbol: str | None = None,
+):
+    """Return the latest defensible mark at/before settlement.
+
+    Stored ticker snapshots are preferred. If none meets the existing five-minute
+    age limit, recover from MEXC historical fair-price Min1 candles. The returned
+    tuple is (mark_timestamp_ms, mark_price, source). Future observations,
+    trade candles and index-price candles are never accepted.
+    """
     from datetime import timedelta
+
     start_ms = settlement_ms - MAX_MARK_AGE_MS
-    current = datetime.fromtimestamp(start_ms / 1000, tz=UTC).replace(minute=0, second=0, microsecond=0)
+    current = datetime.fromtimestamp(start_ms / 1000, tz=UTC).replace(
+        minute=0, second=0, microsecond=0
+    )
     end = datetime.fromtimestamp(settlement_ms / 1000, tz=UTC)
     best = None
     while current <= end:
-        path = data_root / "data/snapshots" / current.strftime("%Y-%m-%d") / f"{current:%H}.jsonl"
+        path = (
+            data_root / "data/snapshots" / current.strftime("%Y-%m-%d")
+            / f"{current:%H}.jsonl"
+        )
         if path.exists():
             for line in path.read_text(encoding="utf-8").splitlines():
                 row = json.loads(line)
-                ts = int(row.get("snapshot_timestamp_ms", 0))
-                if int(row.get("instrument_id", -1)) == instrument_id and start_ms <= ts <= settlement_ms:
+                timestamp = int(row.get("snapshot_timestamp_ms", 0))
+                if (
+                    int(row.get("instrument_id", -1)) == instrument_id
+                    and start_ms <= timestamp <= settlement_ms
+                ):
                     mark = row.get("mark_price")
-                    if mark and decimal(mark, "mark") > 0 and (best is None or ts > best[0]):
-                        best = (ts, str(mark))
+                    if (
+                        mark
+                        and decimal(mark, "snapshot mark") > ZERO
+                        and (best is None or timestamp > best[0])
+                    ):
+                        best = (timestamp, str(mark), "STORED_TICKER_SNAPSHOT")
         current += timedelta(hours=1)
-    return best
+
+    if best is not None:
+        return best
+    if client is None or not symbol:
+        return None
+
+    candles = client.fair_price_candles(
+        symbol,
+        start_timestamp_ms=start_ms,
+        end_timestamp_ms=settlement_ms,
+    )
+    eligible = [
+        candle for candle in candles
+        if start_ms <= int(candle["timestamp_ms"]) <= settlement_ms
+        and decimal(candle["close"], "historical fair mark") > ZERO
+    ]
+    if not eligible:
+        return None
+    latest = max(eligible, key=lambda candle: int(candle["timestamp_ms"]))
+    return (
+        int(latest["timestamp_ms"]),
+        str(latest["close"]),
+        "MEXC_HISTORICAL_FAIR_PRICE_MIN1_CLOSE",
+    )
 
 
 def main() -> int:

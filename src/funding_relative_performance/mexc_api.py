@@ -663,6 +663,81 @@ class MEXCPublicClient:
             cursor=next_cursor
         return [output[key] for key in sorted(output)]
 
+    def fair_price_candles(
+        self,
+        symbol: str,
+        *,
+        start_timestamp_ms: int,
+        end_timestamp_ms: int,
+    ) -> list[dict[str, Any]]:
+        """Fetch historical one-minute fair-price candles, timestamped by close.
+
+        MEXC candle time is the UTC window start in seconds. A Min1 candle's
+        close is therefore timestamped at time + 60 seconds. Only completed
+        closes inside the requested window are returned; no trade-price or
+        index-price substitution is permitted.
+        """
+        normalized_symbol = str(symbol).strip()
+        if (
+            not normalized_symbol
+            or "/" in normalized_symbol
+            or "?" in normalized_symbol
+            or "#" in normalized_symbol
+            or start_timestamp_ms <= 0
+            or end_timestamp_ms <= start_timestamp_ms
+        ):
+            raise ValueError("Invalid fair-price candle symbol or time window")
+
+        request_start = max(0, start_timestamp_ms // 1000 - 60)
+        request_end = end_timestamp_ms // 1000
+        payload = self._request(
+            f"/api/v1/contract/kline/fair_price/{normalized_symbol}",
+            {"interval": "Min1", "start": request_start, "end": request_end},
+        )
+        data = payload.get("data")
+        if not isinstance(data, dict):
+            raise MEXCAPIError(
+                f"MEXC fair-price kline response malformed for {normalized_symbol}"
+            )
+        arrays = {
+            name: data.get(name)
+            for name in ("time", "open", "high", "low", "close")
+        }
+        if any(not isinstance(value, list) for value in arrays.values()):
+            raise MEXCAPIError(
+                f"MEXC fair-price kline arrays incomplete for {normalized_symbol}"
+            )
+        count = len(arrays["time"] or [])
+        if any(len(value or []) != count for value in arrays.values()):
+            raise MEXCAPIError(
+                f"MEXC fair-price kline arrays have unequal lengths for {normalized_symbol}"
+            )
+
+        output: dict[int, dict[str, Any]] = {}
+        for index in range(count):
+            candle_start_ms = _integer(
+                arrays["time"][index], "fair-price candle time", minimum=1
+            ) * 1000
+            candle_close_ms = candle_start_ms + 60_000
+            if not start_timestamp_ms <= candle_close_ms <= end_timestamp_ms:
+                continue
+            close_price = _decimal(
+                arrays["close"][index], "fair-price candle close"
+            )
+            if close_price <= 0:
+                raise MEXCAPIError(
+                    f"Non-positive fair-price candle close for {normalized_symbol}"
+                )
+            output[candle_close_ms] = {
+                "timestamp_ms": candle_close_ms,
+                "candle_start_timestamp_ms": candle_start_ms,
+                "open": str(_decimal(arrays["open"][index], "fair-price candle open")),
+                "high": str(_decimal(arrays["high"][index], "fair-price candle high")),
+                "low": str(_decimal(arrays["low"][index], "fair-price candle low")),
+                "close": str(close_price),
+            }
+        return [output[key] for key in sorted(output)]
+
     def funding_history(
         self,
         symbol: str,

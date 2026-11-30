@@ -2,12 +2,12 @@
   "accounts": {
     "direct": {
       "account_id": "mexc-funding-direct-100usdt-v1",
-      "cash": "129.766370433560000",
+      "cash": "128.389180190040000",
       "closed_trade_net_pnls": [
         "16.7147712",
         "14.091107094000000"
       ],
-      "confirmed_funding": "-0.98782606644",
+      "confirmed_funding": "-2.36501630996",
       "currency": "USDT",
       "daily_equity": [],
       "daily_risk": {
@@ -158,12 +158,31 @@
           "short_notional_usdt": "132.30295",
           "timestamp_ms": 1796060797719,
           "utc_date": "2026-11-30"
+        },
+        {
+          "daily_drawdown_pct": "-0.0665868868047218104048123800",
+          "daily_peak_nav": "132.5189504335600000000000000",
+          "daily_return_pct": "34.16010488860073060736732460",
+          "daily_starting_nav": "98.710947118000000",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "98.710947118000000",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "2.008354252713229112902724295",
+          "long_notional_usdt": "134.590430",
+          "nav": "132.4307101900400000000000000",
+          "roi_pct": "32.4307101900400000000000000",
+          "short_notional_usdt": "131.37735",
+          "timestamp_ms": 1796061869693,
+          "utc_date": "2026-11-30"
         }
       ],
       "fees_paid": "0.1320935000",
       "initial_capital": "100",
       "last_processed_daily_bar_ms": null,
-      "last_snapshot_ms": 1796060797719,
+      "last_snapshot_ms": 1796061869693,
       "partial_realized_net_pnls": [],
       "positions": [
         {
@@ -207,7 +226,7 @@
           },
           "instrument_id": 1729,
           "last_funding_timestamp_ms": 1796059434226,
-          "last_mark_price": "0.024012",
+          "last_mark_price": "0.024077",
           "leverage": "2",
           "lowest_since_entry": "0.02303940250447227191413237925",
           "quantity": "5590",
@@ -254,8 +273,8 @@
             "usdt_account_eligible": true
           },
           "instrument_id": 1465,
-          "last_funding_timestamp_ms": 1796059434226,
-          "last_mark_price": "1.1435",
+          "last_funding_timestamp_ms": 1796061600000,
+          "last_mark_price": "1.1355",
           "leverage": "2",
           "lowest_since_entry": "1.1203",
           "quantity": "115.7",
@@ -273,12 +292,12 @@
     },
     "direct_inverse_volatility": {
       "account_id": "mexc-funding-direct-inverse-vol-100usdt-v1",
-      "cash": "128.6899112673800000000000000",
+      "cash": "122.3300776709000000000000000",
       "closed_trade_net_pnls": [
         "12.4329384",
         "17.62520206599999999999999999"
       ],
-      "confirmed_funding": "-1.23947957062",
+      "confirmed_funding": "-7.59931316710",
       "currency": "USDT",
       "daily_equity": [],
       "daily_risk": {
@@ -391,12 +410,31 @@
           "short_notional_usdt": "610.97205",
           "timestamp_ms": 1796060797719,
           "utc_date": "2026-11-30"
+        },
+        {
+          "daily_drawdown_pct": "-9.297655209241268927862981200",
+          "daily_peak_nav": "128.2910248233800000000000000",
+          "daily_return_pct": "18.27437092761107855914788530",
+          "daily_starting_nav": "98.38392439399999999999999999",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "98.38392439399999999999999999",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "5.611110674373796678479501201",
+          "long_notional_usdt": "46.227840",
+          "nav": "116.3629676709000000000000000",
+          "roi_pct": "16.3629676709000000000000000",
+          "short_notional_usdt": "606.69765",
+          "timestamp_ms": 1796061869693,
+          "utc_date": "2026-11-30"
         }
       ],
       "fees_paid": "0.2069991620",
       "initial_capital": "100",
       "last_processed_daily_bar_ms": null,
-      "last_snapshot_ms": 1796060797719,
+      "last_snapshot_ms": 1796061869693,
       "partial_realized_net_pnls": [],
       "positions": [
         {
@@ -442,7 +480,7 @@
           "instrument_id": 1729,
           "inverse_volatility_weight": "0.06919371858155248478522939140",
           "last_funding_timestamp_ms": 1796059434226,
-          "last_mark_price": "0.024012",
+          "last_mark_price": "0.024077",
           "leverage": "5",
           "lowest_since_entry": "0.023241",
           "position_leverage": "5",
@@ -495,8 +533,8 @@
           },
           "instrument_id": 1465,
           "inverse_volatility_weight": "0.9308062814184475152147706085",
-          "last_funding_timestamp_ms": 1796059434226,
-          "last_mark_price": "1.1435",
+          "last_funding_timestamp_ms": 1796061600000,
+          "last_mark_price": "1.1355",
           "leverage": "5",
           "lowest_since_entry": "1.121327755942354482500467902",
           "position_leverage": "5",
@@ -674,12 +712,31 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1796060797719,
           "utc_date": "2026-11-30"
+        },
+        {
+          "daily_drawdown_pct": "-30.70867460309223586408623943",
+          "daily_peak_nav": "101.02636336",
+          "daily_return_pct": "-30.70867460309223586408623943",
+          "daily_starting_nav": "101.02636336",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "101.02636336",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": true,
+          "gross_exposure": "0E+26",
+          "long_notional_usdt": "0",
+          "nav": "70.00250617244000000000000001",
+          "roi_pct": "-29.99749382755999999999999999",
+          "short_notional_usdt": "0",
+          "timestamp_ms": 1796061869693,
+          "utc_date": "2026-11-30"
         }
       ],
       "fees_paid": "0.080389894",
       "initial_capital": "100",
       "last_processed_daily_bar_ms": null,
-      "last_snapshot_ms": 1796060797719,
+      "last_snapshot_ms": 1796061869693,
       "partial_realized_net_pnls": [],
       "positions": [],
       "realized_gross_pnl": "-30.90492999999999999999999999",
@@ -808,12 +865,31 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1796060797719,
           "utc_date": "2026-11-30"
+        },
+        {
+          "daily_drawdown_pct": "-30.05391607626248222559788624",
+          "daily_peak_nav": "100.9074349460000000000000000",
+          "daily_return_pct": "-30.05391607626248222559788624",
+          "daily_starting_nav": "100.9074349460000000000000000",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "100.9074349460000000000000000",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": true,
+          "gross_exposure": "0E+26",
+          "long_notional_usdt": "0",
+          "nav": "70.58079913261999999999999998",
+          "roi_pct": "-29.41920086738000000000000002",
+          "short_notional_usdt": "0",
+          "timestamp_ms": 1796061869693,
+          "utc_date": "2026-11-30"
         }
       ],
       "fees_paid": "0.078330438",
       "initial_capital": "100",
       "last_processed_daily_bar_ms": null,
-      "last_snapshot_ms": 1796060797719,
+      "last_snapshot_ms": 1796061869693,
       "partial_realized_net_pnls": [],
       "positions": [],
       "realized_gross_pnl": "-30.58035000000000000000000002",
@@ -876,6 +952,15 @@
       "ticker_count": 1188,
       "ticker_coverage": "1.0",
       "timestamp_ms": 1796060797719,
+      "universe_count": 1086
+    },
+    {
+      "decision_date": "2026-11-30",
+      "entry_event_count": 0,
+      "settlement_event_count": 2,
+      "ticker_count": 1188,
+      "ticker_coverage": "1.0",
+      "timestamp_ms": 1796061869693,
       "universe_count": 1086
     }
   ],
@@ -1006,6 +1091,15 @@
         "settlement_mark_price": "0.02803",
         "settlement_mark_source": "MEXC_HISTORICAL_FAIR_PRICE_MIN1_CLOSE",
         "settlement_mark_timestamp_ms": 1796054400000
+      },
+      {
+        "cashflow_usdt": "-1.37719024352",
+        "funding_rate": "-0.010256",
+        "funding_timestamp_ms": 1796061600000,
+        "instrument_id": 1465,
+        "settlement_mark_price": "1.1606",
+        "settlement_mark_source": "MEXC_HISTORICAL_FAIR_PRICE_MIN1_CLOSE",
+        "settlement_mark_timestamp_ms": 1796061600000
       }
     ],
     "direct_inverse_volatility": [
@@ -1134,6 +1228,15 @@
         "settlement_mark_price": "0.02803",
         "settlement_mark_source": "MEXC_HISTORICAL_FAIR_PRICE_MIN1_CLOSE",
         "settlement_mark_timestamp_ms": 1796054400000
+      },
+      {
+        "cashflow_usdt": "-6.35983359648",
+        "funding_rate": "-0.010256",
+        "funding_timestamp_ms": 1796061600000,
+        "instrument_id": 1465,
+        "settlement_mark_price": "1.1606",
+        "settlement_mark_source": "MEXC_HISTORICAL_FAIR_PRICE_MIN1_CLOSE",
+        "settlement_mark_timestamp_ms": 1796061600000
       }
     ],
     "inverse": [
@@ -1429,6 +1532,7 @@
   "last_decision_date": "2026-11-30",
   "last_processed_settlements": {
     "direct": {
+      "1465:1796061600000": true,
       "2224:1795968000000": true,
       "2224:1795982400000": true,
       "2224:1795996800000": true,
@@ -1445,6 +1549,7 @@
       "824:1796054400000": true
     },
     "direct_inverse_volatility": {
+      "1465:1796061600000": true,
       "2224:1795968000000": true,
       "2224:1795982400000": true,
       "2224:1795996800000": true,

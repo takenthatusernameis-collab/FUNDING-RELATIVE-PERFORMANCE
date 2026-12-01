@@ -2,31 +2,31 @@
 
 **PAPER ONLY · NO LIVE ORDERS**
 
-- Last daily decision date: 2026-11-30
-- Latest completed cycle records: 8
+- Last daily decision date: 2026-12-01
+- Latest completed cycle records: 9
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
 |---|---:|---:|---:|---:|
 | Starting capital | 100 USDT | 100 USDT | 100 USDT | 100 USDT |
-| Current NAV | 131.0879401900400000000000000 USDT | 115.7533976709000000000000000 USDT | 70.00250617244000000000000001 USDT | 70.58079913261999999999999998 USDT |
-| Confirmed funding | -2.36501630996 USDT | -7.59931316710 USDT | 0.98782606644 USDT | 1.23947957062 USDT |
-| Fees paid | 0.1320935000 USDT | 0.2069991620 USDT | 0.080389894 USDT | 0.078330438 USDT |
+| Current NAV | 126.3234707915700000000000000 USDT | 144.0594511467399999999999998 USDT | 70.00250617244000000000000001 USDT | 70.58079913261999999999999998 USDT |
+| Confirmed funding | -9.291406744430 USDT | -36.610189253260 USDT | 0.98782606644 USDT | 1.23947957062 USDT |
+| Fees paid | 0.2308224640 USDT | 0.3861896000 USDT | 0.080389894 USDT | 0.078330438 USDT |
 | Open positions | 2 | 2 | 0 | 0 |
 | Halted | False | False | True | True |
 
 ## Inverse-volatility leverage controls
 
-- direct_inverse_volatility: RISK_MATCHED_INVERSE_VOLATILITY; gross leverage 5x; multiplier 5.516104028510004972571703041x; paired daily returns 30
+- direct_inverse_volatility: RISK_MATCHED_INVERSE_VOLATILITY; gross leverage 2.140485436788003519307119860x; multiplier 1.070242718394001759653559930x; paired daily returns 30
 - inverse_inverse_volatility: AWAITING_PAIRED_VOLATILITY_PROFILE; gross leverage 2x; multiplier 1x; paired daily returns 0
 
 ## Latest selected funding extremes
 
-- Highest positive: FIGHT_USDT (0.00283)
-- Most negative: EUL_USDT (-0.012802)
+- Highest positive: BULLA_USDT (0.003603)
+- Most negative: EUL_USDT (-0.013183)
 - Eligible instruments: 1086
-- Direct-path inverse-vol weights: 6.92% long / 93.08% short; risk-matching multiplier 5.516104028510004972571703041x from 0 paired daily returns.
-- Inverse-path inverse-vol weights: 50.00% long / 50.00% short; risk-matching multiplier 1x from 0 paired daily returns.
+- Direct-path inverse-vol weights: 39.10% long / 60.90% short; risk-matching multiplier 1.070242718394001759653559930x from 30 paired daily returns.
+- Inverse-path inverse-vol weights: 60.90% long / 39.10% short; risk-matching multiplier 1.070242718394001759653559930x from 30 paired daily returns.
 
 ## Direct funding extremes
 
@@ -36,7 +36,7 @@ Long the highest positive funding rate; short the most negative funding rate.
 
 ![Direct inverse-volatility equity curve](direct_funding_inverse_volatility_equity_curve.svg)
 
-**Inverse-volatility allocation:** FIGHT_USDT long: 6.92% weight, 0.5083137070790878584892321841 30d asset volatility, 5x target gross leverage; EUL_USDT short: 93.08% weight, 0.03778671921420387322940807386 30d asset volatility, 5x target gross leverage
+**Inverse-volatility allocation:** BULLA_USDT long: 39.10% weight, 0.2275394091731084476538704584 30d asset volatility, 2.140485436788003519307119860x target gross leverage; EUL_USDT short: 60.90% weight, 0.1460802158629402242666914851 30d asset volatility, 2.140485436788003519307119860x target gross leverage
 
 ## Inverse funding extremes
 

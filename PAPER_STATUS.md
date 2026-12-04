@@ -2,8 +2,8 @@
 
 **PAPER ONLY · NO LIVE ORDERS**
 
-- Last daily decision date: 2026-12-03
-- Latest completed cycle records: 15
+- Last daily decision date: 2026-12-04
+- Latest completed cycle records: 16
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
@@ -22,11 +22,11 @@
 
 ## Latest selected funding extremes
 
-- Highest positive: MINIMAXSTOCK_USDT (0.002435)
-- Most negative: CKB_USDT (-0.010259)
+- Highest positive: BULLA_USDT (0.00699)
+- Most negative: EVAA_USDT (-0.01751)
 - Eligible instruments: 1096
-- Direct-path inverse-vol weights: 39.10% long / 60.90% short; risk-matching multiplier 1.070242718394001759653559930x from 0 paired daily returns.
-- Inverse-path inverse-vol weights: 50.00% long / 50.00% short; risk-matching multiplier 1x from 0 paired daily returns.
+- Direct-path inverse-vol weights: 68.73% long / 31.27% short; risk-matching multiplier 1.212558209622352435803756418x from 30 paired daily returns.
+- Inverse-path inverse-vol weights: 31.27% long / 68.73% short; risk-matching multiplier 1.212558209622352435803756418x from 30 paired daily returns.
 
 ## Direct funding extremes
 

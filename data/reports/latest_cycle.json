@@ -346,6 +346,25 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1796386825740,
           "utc_date": "2026-12-04"
+        },
+        {
+          "daily_drawdown_pct": "0",
+          "daily_peak_nav": "88.29571245372999999999999994",
+          "daily_return_pct": "0",
+          "daily_starting_nav": "88.29571245372999999999999994",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "88.29571245372999999999999994",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "0E+26",
+          "long_notional_usdt": "0",
+          "nav": "88.29571245372999999999999994",
+          "roi_pct": "-11.70428754627000000000000006",
+          "short_notional_usdt": "0",
+          "timestamp_ms": 1796406387090,
+          "utc_date": "2026-12-04"
         }
       ],
       "fees_paid": "0.2837793920",
@@ -661,6 +680,25 @@
           "roi_pct": "-10.50135468818000000000000020",
           "short_notional_usdt": "0",
           "timestamp_ms": 1796386825740,
+          "utc_date": "2026-12-04"
+        },
+        {
+          "daily_drawdown_pct": "0",
+          "daily_peak_nav": "89.4986453118199999999999998",
+          "daily_return_pct": "0",
+          "daily_starting_nav": "89.4986453118199999999999998",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "89.4986453118199999999999998",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "0E+25",
+          "long_notional_usdt": "0",
+          "nav": "89.4986453118199999999999998",
+          "roi_pct": "-10.50135468818000000000000020",
+          "short_notional_usdt": "0",
+          "timestamp_ms": 1796406387090,
           "utc_date": "2026-12-04"
         }
       ],
@@ -1016,6 +1054,25 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1796386825740,
           "utc_date": "2026-12-04"
+        },
+        {
+          "daily_drawdown_pct": "0",
+          "daily_peak_nav": "70.00250617244000000000000001",
+          "daily_return_pct": "0",
+          "daily_starting_nav": "70.00250617244000000000000001",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "70.00250617244000000000000001",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "0E+26",
+          "long_notional_usdt": "0",
+          "nav": "70.00250617244000000000000001",
+          "roi_pct": "-29.99749382755999999999999999",
+          "short_notional_usdt": "0",
+          "timestamp_ms": 1796406387090,
+          "utc_date": "2026-12-04"
         }
       ],
       "fees_paid": "0.080389894",
@@ -1332,6 +1389,25 @@
           "short_notional_usdt": "0",
           "timestamp_ms": 1796386825740,
           "utc_date": "2026-12-04"
+        },
+        {
+          "daily_drawdown_pct": "0",
+          "daily_peak_nav": "70.58079913261999999999999998",
+          "daily_return_pct": "0",
+          "daily_starting_nav": "70.58079913261999999999999998",
+          "daily_starting_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_reference": "previous_utc_day_last_snapshot",
+          "drawdown_window_starting_nav": "70.58079913261999999999999998",
+          "emergency_stop_flattened": false,
+          "emergency_stop_newly_triggered": false,
+          "emergency_stop_triggered": false,
+          "gross_exposure": "0E+26",
+          "long_notional_usdt": "0",
+          "nav": "70.58079913261999999999999998",
+          "roi_pct": "-29.41920086738000000000000002",
+          "short_notional_usdt": "0",
+          "timestamp_ms": 1796406387090,
+          "utc_date": "2026-12-04"
         }
       ],
       "fees_paid": "0.078330438",
@@ -1380,6 +1456,6 @@
   "settlement_events": [],
   "ticker_count": 1192,
   "ticker_coverage": 1.0,
-  "timestamp_ms": 1796386825740,
+  "timestamp_ms": 1796406387090,
   "universe_count": 1098
 }

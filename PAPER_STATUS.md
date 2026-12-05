@@ -3,7 +3,7 @@
 **PAPER ONLY · NO LIVE ORDERS**
 
 - Last daily decision date: 2026-12-05
-- Latest completed cycle records: 22
+- Latest completed cycle records: 23
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |

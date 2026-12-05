@@ -3,7 +3,7 @@
 <text x="80" y="32" font-family="Arial" font-size="22" fill="#222">Inverse funding extremes — equal notional</text>
 <line x1="80" y1="410" x2="960" y2="410" stroke="#777"/>
 <line x1="80" y1="60" x2="80" y2="410" stroke="#777"/>
-<polyline points="80.00,71.58 128.89,72.38 177.78,66.49 226.67,60.00 275.56,406.20 324.44,410.00 373.33,410.00 422.22,410.00 471.11,410.00 520.00,410.00 568.89,410.00 617.78,410.00 666.67,410.00 715.56,410.00 764.44,410.00 813.33,410.00 862.22,410.00 911.11,410.00 960.00,410.00" fill="none" stroke="#1769aa" stroke-width="3"/>
-<text x="80" y="440" font-family="Arial" font-size="14" fill="#444">Observations: 19</text>
+<polyline points="80.00,71.58 126.32,72.38 172.63,66.49 218.95,60.00 265.26,406.20 311.58,410.00 357.89,410.00 404.21,410.00 450.53,410.00 496.84,410.00 543.16,410.00 589.47,410.00 635.79,410.00 682.11,410.00 728.42,410.00 774.74,410.00 821.05,410.00 867.37,410.00 913.68,410.00 960.00,410.00" fill="none" stroke="#1769aa" stroke-width="3"/>
+<text x="80" y="440" font-family="Arial" font-size="14" fill="#444">Observations: 20</text>
 <text x="960" y="440" text-anchor="end" font-family="Arial" font-size="14" fill="#444">NAV range: 70.0025–101.0264 USDT</text>
 </svg>

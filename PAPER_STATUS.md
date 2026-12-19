@@ -2,8 +2,8 @@
 
 **PAPER ONLY · NO LIVE ORDERS**
 
-- Last daily decision date: 2026-12-18
-- Latest completed cycle records: 67
+- Last daily decision date: 2026-12-19
+- Latest completed cycle records: 68
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
@@ -22,11 +22,11 @@
 
 ## Latest selected funding extremes
 
-- Highest positive: ARTYSTOCK_USDT (0.004591)
-- Most negative: BWET_USDT (-0.009136)
-- Eligible instruments: 1102
-- Direct-path inverse-vol weights: 39.10% long / 60.90% short; risk-matching multiplier 1.070242718394001759653559930x from 0 paired daily returns.
-- Inverse-path inverse-vol weights: 50.00% long / 50.00% short; risk-matching multiplier 1x from 0 paired daily returns.
+- Highest positive: AGPUSTOCK_USDT (0.00267)
+- Most negative: CP_USDT (-0.01837)
+- Eligible instruments: 1103
+- Direct-path inverse-vol weights: 53.36% long / 46.64% short; risk-matching multiplier 1.008336738287690036335226271x from 30 paired daily returns.
+- Inverse-path inverse-vol weights: 46.64% long / 53.36% short; risk-matching multiplier 1.008336738287690036335226270x from 30 paired daily returns.
 
 ## Direct funding extremes
 

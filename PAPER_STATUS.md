@@ -3,7 +3,7 @@
 **PAPER ONLY · NO LIVE ORDERS**
 
 - Last daily decision date: 2026-12-24
-- Latest completed cycle records: 96
+- Latest completed cycle records: 97
 - Inverse-volatility paths preserve each baseline's exact instruments and directions. The 30-day paired-return inverse-volatility weights are followed by an upward-only leverage multiplier equal to equal-exposure pair volatility divided by inverse-volatility pair volatility; total gross exposure is capped at 5x NAV and contract limits.
 
 | Metric | Direct funding extremes — equal notional | Direct funding extremes — inverse-volatility sizing | Inverse funding extremes — equal notional | Inverse funding extremes — inverse-volatility sizing |
@@ -25,8 +25,8 @@
 - Highest positive: BWET_USDT (0.011395)
 - Most negative: DIA_USDT (-0.013265)
 - Eligible instruments: 1075
-- Direct-path inverse-vol weights: 70.51% long / 29.49% short; risk-matching multiplier 1.272438343292057635495078824x from 30 paired daily returns.
-- Inverse-path inverse-vol weights: 29.49% long / 70.51% short; risk-matching multiplier 1.272438343292057635495078825x from 30 paired daily returns.
+- Direct-path inverse-vol weights: 39.10% long / 60.90% short; risk-matching multiplier 1.070242718394001759653559930x from 0 paired daily returns.
+- Inverse-path inverse-vol weights: 50.00% long / 50.00% short; risk-matching multiplier 1x from 0 paired daily returns.
 
 ## Direct funding extremes
 

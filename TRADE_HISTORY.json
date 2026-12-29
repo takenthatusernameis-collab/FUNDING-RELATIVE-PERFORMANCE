@@ -1593,7 +1593,7 @@
       "trade_id": "24fc2060cbd287d09132"
     }
   ],
-  "generated_at_utc": "2026-12-29T03:16:04.227122+00:00",
+  "generated_at_utc": "2026-12-29T05:28:03.779669+00:00",
   "open_trade_count": 0,
   "reconciliation": {
     "direct": {
@@ -1638,7 +1638,7 @@
     }
   },
   "schema_version": 1,
-  "source_report_count": 123,
+  "source_report_count": 124,
   "source_reports": [
     "46262109863-1.json",
     "46262256475-1.json",
@@ -1762,7 +1762,8 @@
     "52221758994-1.json",
     "52271526812-1.json",
     "52381743098-1.json",
-    "52439503899-1.json"
+    "52439503899-1.json",
+    "52456562912-1.json"
   ],
   "trade_count": 16,
   "trades": [

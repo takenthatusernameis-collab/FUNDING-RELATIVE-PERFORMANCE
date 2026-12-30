@@ -2,10 +2,10 @@
 
 **PAPER ONLY — NO LIVE ORDERS**
 
-- Source cycle reports: 130
+- Source cycle reports: 131
 - Individual trades: 16 (16 closed, 0 open)
 - Confirmed funding settlement records: 106
-- Generated: 2026-12-30T12:57:26.391925+00:00
+- Generated: 2026-12-30T20:05:07.367057+00:00
 
 Trade P&L below excludes funding; the funding column is separately evidenced. Total realized P&L adds confirmed funding to net trade P&L. Open-trade mark-to-market is unrealized and is not included in closed-trade totals.
 
